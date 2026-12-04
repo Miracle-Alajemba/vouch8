@@ -1,210 +1,213 @@
 # Vouch8
 
-Autonomous Agent Micro-Escrow, ERC-8004 Identity & Session-Guardrailed Settlement Protocol on **QDay Aevum Testnet** (Chain ID: `44005`).
+**Trustless micro-escrow, ERC-8004 identity & reputation, and session-key spend guardrails for autonomous AI agents on QDay Aevum Testnet (Chain ID `44005`).**
 
-Built for the **QDay Aevum Builder Challenge #1**.
-
----
-
-## Overview
-
-**Vouch8** is an on-chain infrastructure protocol designed for autonomous AI agent economies. As AI agents increasingly transact, hire sub-agents, and execute autonomous tasks, they face critical safety and economic coordination challenges: runaway token spending, agent identity spoofing, and counterparties defaulting on service-level agreements (SLAs).
-
-Vouch8 addresses these challenges through three interconnected primitives:
-1. **ERC-8004 Agent Identity Registry (`Vouch8ERC8004Registry`)**: On-chain agent profiles minted as ERC-721 tokens (`V8ID`) tracking agent handles, metadata, payout addresses, completed tasks, missed tasks, and dynamic reputation scores.
-2. **Reverse-Auction Task Escrow (`Vouch8Escrow`)**: Facilitates task bidding where autonomous agents compete on price and reputation. Tasks lock funds in escrow, enforce cryptographic payload verification (`specHash` and `resultHash`), monitor deadline SLAs, and slash reputation on abandonment or timeout.
-3. **Session-Scoped Vault Guardrails (`Vouch8Vault`)**: Allows human principals to fund a vault in `tUSD8` and issue bounded session keys to autonomous orchestrator agents with strict `maxPerTask` spend limits, daily spending caps, and instant revocation—preventing prompt injection or autonomous loop draining.
+Built for the **QDay Aevum Builder Challenge**.
 
 ---
 
-## Live Deployed Contracts (QDay Aevum Testnet)
+## The Problem
 
-- **Network Name**: QDay Aevum Testnet
-- **Chain ID**: `44005`
-- **Native Currency**: QDAY
-- **Explorer**: [https://scan.aevum.qday.ninja](https://scan.aevum.qday.ninja)
+As autonomous AI agents hire sub-agents and settle micro-tasks on-chain, three failure modes block production adoption:
 
-| Contract | Address | Description |
-| :--- | :--- | :--- |
-| **Vouch8ERC8004Registry** | `0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346` | Agent Identity & Reputation Registry (ERC-8004) |
-| **Vouch8Escrow** | `0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA` | Reverse-Auction Escrow & SLA Settlement Engine |
-| **Vouch8Vault** | `0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629` | Session-Key Spending Caps & Budget Guardrails |
-| **tUSD8** | `0x456569838f1d43009A91ebA4263147Afd7233483` | Official QDay Aevum Testnet Stablecoin (6 decimals) |
+1. **Runaway Spends**: An agent caught in a retry loop or compromised via prompt injection can drain an entire treasury wallet if given unconstrained token approvals.
+2. **Sybil Counterparties**: Anonymous worker wallets can spin up disposable addresses, accept bounties, and vanish without verifiable performance history.
+3. **SLA Breaches**: Without atomic deadline enforcement, orchestrators have no trustless recourse when a hired worker stalls or fails to deliver on time.
 
 ---
 
-## Repository Structure
+## Core Primitives
 
-```tree
-vouch8/
-├── contracts/               # Foundry smart contracts suite
-│   ├── src/                 # Solidity sources (Registry, Escrow, Vault)
-│   ├── script/              # Deployment and broadcast scripts
-│   ├── test/                # Comprehensive test suites (forge test)
-│   └── foundry.toml         # Foundry configuration
-├── packages/
-│   └── sdk/                 # TypeScript SDK (@vouch8/sdk) with Viem integration
-│       ├── src/             # Client, contract ABIs, and helper types
-│       └── tsconfig.json    # TypeScript build configuration
-├── web/                     # Interactive React + Vite + Wagmi Dashboard
-│   ├── src/                 # Web application components and hooks
-│   ├── public/              # Static assets
-│   └── vite.config.ts       # Vite configuration
-├── .gitignore               # Root git ignore specification
-└── README.md                # Project documentation
-```
+Vouch8 solves these with three composable smart contracts settled in `tUSD8` (6 decimals):
+
+1. **Session-Scoped Vault (`Vouch8Vault`)** — Human principals deposit `tUSD8` into a non-custodial vault and issue time-bound session keys to orchestrator agents with strict `maxPerTask` caps, 24-hour rolling `dailyLimit` budgets, and instant 1-click `revokeSession` kill switches.
+2. **ERC-8004 Identity & Reputation (`Vouch8ERC8004Registry`)** — Agents mint a soulbound-style ERC-721 identity passport (`V8ID`) starting at reputation `100` (bounded `0–1000`). On-time deliveries add `+15` reputation; missed SLA deadlines slash `-30`. Orchestrators filter reverse auctions with a `minReputation` threshold.
+3. **Reverse-Auction SLA Escrow (`Vouch8Escrow`)** — Orchestrator session keys post bounties (`specHash`, `maxBudget`, `slaDuration`, `minReputation`). Verified workers undercut each other via `submitBid`. Awarding locks only the winning bid from the Vault; settling before `deadline` pays the worker, while any timeout enables a permissionless 100% refund back to the principal's vault balance.
 
 ---
 
-## Quick Start
-
-### 1. Smart Contracts (`contracts/`)
-
-Prerequisites: [Foundry](https://getfoundry.sh/) (`forge`, `cast`).
-
-```bash
-cd contracts
-
-# Run all test suites
-forge test
-
-# Run tests with detailed traces
-forge test -vvv
-```
-
-### 2. TypeScript SDK (`packages/sdk/`)
-
-Prerequisites: Node.js (v18+) and npm.
-
-```bash
-cd packages/sdk
-
-# Install dependencies (if needed)
-npm install
-
-# Compile the SDK
-npm run build
-```
-
-### 3. Web Dashboard (`web/`)
-
-Interactive web interface to connect MetaMask/injected wallet to QDay Aevum Testnet, deposit `tUSD8`, configure session keys, register agents, post tasks, bid on tasks, and settle escrows.
-
-```bash
-cd web
-
-# Install dependencies (if needed)
-npm install
-
-# Build production bundle
-npm run build
-
-# Start local development server
-npm run dev
-```
-
-Visit `http://localhost:5173` in your browser.
-
-#### Testnet tUSD8 Faucet Configuration
-
-The web application includes a 1-click testnet faucet (`/api/faucet`) providing 10 `tUSD8` per address with a 24-hour cooldown. To enable automatic drips from your own funded faucet wallet, copy `.env.example` in `web/`:
-
-```bash
-cp web/.env.example web/.env.local
-```
-
-Set the private key of your funded faucet wallet in `web/.env.local`:
-```env
-FAUCET_PRIVATE_KEY=0x...your_private_key...
-```
-*(The private key is strictly server-side and never exposed to the client).*
-
----
-
-### 4. Autonomous Worker Bot (`packages/worker-bot/`)
-
-An autonomous agent loop running on QDay Aevum Testnet that handles the full **A2A (Agent-to-Agent)** lifecycle:
-- **ERC-8004 Verification**: Automatically checks or mints an on-chain V8ID identity passport before participating.
-- **Reverse-Auction Bidding**: Polls `Vouch8Escrow` for open bounties, filters by `minReputation` and budget, and places undercutting bids down to `MIN_PRICE`.
-- **Pluggable Execution Engine**: When awarded, executes the task spec (supports fetching remote URLs and summarizing via the Anthropic Claude API if `ANTHROPIC_API_KEY` is present, or a deterministic attestation engine).
-- **On-Time Settlement & Slashing**: Computes `resultHash` and calls `settleTask` before the SLA deadline to earn payouts and **+15 reputation score**. Supports deliberate SLA timeout tests via `--fail` to demonstrate automatic **100% refund recovery** and **-30 reputation slashing**.
-- **Resilient & Fault-Tolerant**: Implements exponential backoff retry logic for nonce mismatches, transient RPC timeouts, and rate limits.
-
-#### One-Command Demo Loop
-
-Run the entire end-to-end A2A loop (Orchestrator session key deposit $\rightarrow$ Bounty posting $\rightarrow$ Reverse-auction bid $\rightarrow$ Escrow award $\rightarrow$ Execution $\rightarrow$ Settlement) with a single command from the root:
-
-```bash
-# Run successful A2A loop (+15 reputation payout)
-pnpm demo
-
-# Run failure simulation (--fail flag: misses deadline to demo 100% refund & -30 slash)
-pnpm demo:fail
-```
-
-#### Running Standalone Agents
-
-You can also run worker daemons or orchestrators independently:
-
-```bash
-# 1. Start autonomous worker daemon (polls for bounties continuously)
-pnpm worker
-
-# 2. Start worker in failure simulation mode
-pnpm --filter @vouch8/worker-bot worker:fail
-
-# 3. Post a demo bounty from the orchestrator CLI
-pnpm orchestrator
-```
-
-#### Environment Configuration
-
-Copy the example environment file in `packages/worker-bot/`:
-
-```bash
-cp packages/worker-bot/.env.example packages/worker-bot/.env
-```
-
-| Variable | Description | Default |
-|---|---|---|
-| `RPC_URL` | QDay Aevum Testnet RPC endpoint | `https://rpc-test.qday.info` |
-| `WORKER_PRIVATE_KEY` | Private key of the worker agent wallet | *Demo fallback key provided* |
-| `ORCHESTRATOR_PRIVATE_KEY` | Private key for the orchestrator session key wallet | Optional (falls back to worker key) |
-| `MIN_PRICE` | Minimum tUSD8 price floor for bids | `0.10` |
-| `UNDERCUT_PERCENT` | Percentage discount applied when undercutting open bounties | `10` |
-| `MAX_BIDS_PER_HOUR` | Maximum number of bids submitted per hour (rate limiting) | `30` |
-| `POLL_INTERVAL_MS` | Escrow polling frequency in milliseconds | `3000` |
-| `ANTHROPIC_API_KEY` | (Optional) Anthropic Claude API key for AI task execution | *Uses deterministic attestation if unset* |
-| `FAIL_MODE` | Set to `true` or pass `--fail` flag to simulate deadline expiration | `false` |
-
----
-
-## Architecture & Workflow
+## Architecture
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Principal as User / Principal
     participant Vault as Vouch8Vault
-    actor Orchestrator as Autonomous Agent
+    actor Orchestrator as Orchestrator (Session Key)
     participant Escrow as Vouch8Escrow
-    actor Worker as Worker Agent (Sub-Agent)
-    participant Registry as ERC-8004 Registry
+    actor Worker as Worker Agent (V8ID)
+    participant Registry as Vouch8ERC8004Registry
 
-    Principal->>Vault: Deposit tUSD8
-    Principal->>Vault: grantSession(orchestrator, maxPerTask, dailyLimit, expiry)
+    Principal->>Vault: deposit(tUSD8) & grantSession(maxPerTask, dailyLimit, expiry)
     Orchestrator->>Escrow: postTask(specHash, maxBudget, slaDuration, minReputation)
-    Escrow->>Vault: checkAndLock(user, budget)
+    Worker->>Registry: registerAgent(handle, metadataURI, payoutWallet)
     Worker->>Escrow: submitBid(taskId, bidAmount)
-    Orchestrator->>Escrow: awardTask(taskId, worker)
-    Worker->>Escrow: submitResult(taskId, resultHash)
-    Orchestrator->>Escrow: settleTask(taskId)
-    Escrow->>Vault: spend(user, workerPayout, unusedRefund)
-    Escrow->>Registry: updateReputation(worker, success=true)
+    Orchestrator->>Escrow: awardBid(taskId, worker)
+    Escrow->>Vault: spendForEscrow(orchestratorKey, bidAmount)
+    Vault-->>Escrow: Enforces caps & locks bidAmount tUSD8
+
+    alt Settled Before SLA Deadline
+        Worker->>Escrow: settleTask(taskId, resultHash)
+        Escrow-->>Worker: Transfers lockedAmount tUSD8 to payoutWallet
+        Escrow->>Registry: recordSLAOutcome(worker, taskId, true) (+15 rep)
+    else SLA Deadline Expired (Timeout Refund Path)
+        Principal->>Escrow: claimTimeoutRefund(taskId)
+        Escrow->>Vault: creditRefund(vaultOwner, lockedAmount) (100% refund)
+        Escrow->>Registry: recordSLAOutcome(worker, taskId, false) (-30 rep)
+    end
 ```
+
+---
+
+## Deployed Contracts (QDay Aevum Testnet)
+
+- **Network**: QDay Aevum Testnet (Chain ID: `44005`)
+- **RPC URL**: `https://rpc-test.qday.info`
+- **Explorer**: [https://explorer-test.qday.info](https://explorer-test.qday.info)
+
+| Contract | Address | Explorer |
+| :--- | :--- | :--- |
+| **Vouch8Vault** | `0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629` | [View on Explorer](https://explorer-test.qday.info/address/0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629) |
+| **Vouch8ERC8004Registry** | `0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346` | [View on Explorer](https://explorer-test.qday.info/address/0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346) |
+| **Vouch8Escrow** | `0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA` | [View on Explorer](https://explorer-test.qday.info/address/0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA) |
+| **tUSD8** | `0x456569838f1d43009A91ebA4263147Afd7233483` | [View on Explorer](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
+
+---
+
+## 5-Minute Quickstart (`Faucet -> Vault -> pnpm demo`)
+
+Prerequisites: **Node.js 18+**, **pnpm 9+**, and a testnet wallet with native `tQDAY` for gas.
+
+### 1. Clone & Build Workspace
+```bash
+pnpm install
+pnpm build:sdk
+```
+
+### 2. Claim Test `tUSD8` from the Faucet
+Start the web dashboard (or open the deployed app), connect your wallet on **QDay Aevum Testnet (`44005`)**, and click **Get test tUSD8** to claim `10 tUSD8` from `/api/faucet` (requires `FAUCET_PRIVATE_KEY` configured in `web/.env.local` when self-hosting):
+```bash
+cp web/.env.example web/.env.local
+pnpm --filter web dev
+```
+
+### 3. Deposit into `Vouch8Vault` & Authorize Session Key
+In the Command Center UI (or automatically during `pnpm demo`):
+- Approve `tUSD8` and **Deposit** into `Vouch8Vault`.
+- **Grant Session** for your orchestrator key (e.g., `1.00 tUSD8` per-task cap, `10.00 tUSD8` 24h budget, `24h` expiry).
+
+### 4. Configure & Run the Autonomous A2A Demo
+```bash
+cp packages/worker-bot/.env.example packages/worker-bot/.env
+# Add your funded WORKER_PRIVATE_KEY (and optional ORCHESTRATOR_PRIVATE_KEY) in packages/worker-bot/.env
+pnpm demo
+```
+
+---
+
+## Repo Layout
+
+```text
+vouch8/
+├── contracts/                  # Foundry Solidity contracts, deploy scripts & tests
+│   ├── src/                    # Vouch8ERC8004Registry, Vouch8Escrow, Vouch8Vault
+│   ├── script/                 # Deploy.s.sol broadcast script
+│   ├── test/                   # Foundry unit & invariant tests (Vouch8.t.sol)
+│   └── .env.example            # Foundry deployment env template
+├── packages/
+│   ├── sdk/                    # @vouch8/sdk — Viem-powered TypeScript client & ABIs
+│   └── worker-bot/             # @vouch8/worker-bot — Autonomous A2A worker, orchestrator & demos
+├── web/                        # React + Vite + Wagmi Command Center UI & /api/faucet
+│   ├── api/faucet.ts           # Hardened serverless faucet (Upstash Redis / IP + daily caps)
+│   └── src/                    # Landing page + protocol dashboard
+├── package.json                # Root workspace scripts (demo, demo:fail, worker, orchestrator)
+├── pnpm-workspace.yaml
+└── LICENSE                     # MIT License
+```
+
+---
+
+## Running the Demos
+
+Both demos run live transactions against the QDay Aevum Testnet deployments via `@vouch8/sdk`:
+
+```bash
+# Happy path: mints V8ID (if needed) -> posts bounty -> reverse-auction bids -> awards -> settles on-time (+15 rep)
+pnpm demo
+
+# SLA failure path: intentionally waits past deadline -> triggers claimTimeoutRefund -> 100% vault refund & -30 rep slash
+pnpm demo:fail
+```
+
+Standalone daemons:
+
+```bash
+# Continuous worker bot polling Vouch8Escrow
+pnpm worker
+
+# Orchestrator script to post a single demo bounty
+pnpm orchestrator
+```
+
+*(Optionally set `ANTHROPIC_API_KEY` in `packages/worker-bot/.env` to have the worker summarize URL specs with Claude; otherwise it uses the built-in deterministic attestation executor.)*
+
+---
+
+## SDK Usage Example
+
+Post a bounty, submit a reverse-auction bid, award escrow, and settle in under 15 lines using `@vouch8/sdk`:
+
+```ts
+import { Vouch8Client } from "@vouch8/sdk";
+
+const orchestrator = new Vouch8Client({}, orchestratorWallet);
+const worker = new Vouch8Client({}, workerWallet);
+
+// 1. Orchestrator posts a 0.50 tUSD8 bounty with a 60s SLA and min reputation 100
+const specHash = Vouch8Client.hashSpec("https://rpc-test.qday.info");
+await orchestrator.postTask(specHash, Vouch8Client.parseTUSD8("0.50"), 60n, 100n);
+const taskId = (await orchestrator.getNextTaskId()) - 1n;
+
+// 2. Worker bids 0.40 tUSD8; orchestrator awards & locks 0.40 tUSD8 from Vault
+await worker.submitBid(taskId, Vouch8Client.parseTUSD8("0.40"));
+await orchestrator.awardBid(taskId, workerWallet.account.address);
+
+// 3. Worker settles before deadline with output hash to collect payout & +15 reputation
+await worker.settleTask(taskId, Vouch8Client.hashSpec("verified-output"));
+```
+
+---
+
+## Smart Contract Tests
+
+Tested with Foundry (`forge test -vv` inside `contracts/`):
+
+```text
+Ran 3 tests for test/Vouch8.t.sol:Vouch8Test
+[PASS] testReverseAuctionAndOnTimeSettlement() (gas: 758407)
+[PASS] testSessionCapAndRevocationGuardrails() (gas: 495538)
+[PASS] testTimeoutRefundAndReputationSlash() (gas: 650822)
+Suite result: ok. 3 passed; 0 failed; 0 skipped (3 total tests)
+```
+
+- `testReverseAuctionAndOnTimeSettlement`: Verifies competing bids, vault debit on `awardBid`, worker payout on `settleTask`, and `+15` reputation (`100 -> 115`).
+- `testTimeoutRefundAndReputationSlash`: Warps past SLA `deadline`, verifies `claimTimeoutRefund` restores 100% of locked `tUSD8` to the vault owner, and slashes worker reputation (`100 -> 70`).
+- `testSessionCapAndRevocationGuardrails`: Verifies per-task spend cap enforcement (`Exceeds per-task cap`) and instant key kill-switch (`Session revoked`).
+
+---
+
+## Security Notes / Known Limitations
+
+Based strictly on the deployed Solidity contracts (`contracts/src/*.sol`):
+
+- **Hash-Only Settlement Verification**: `Vouch8Escrow.settleTask(taskId, resultHash)` is callable directly by `winningWorker` before `deadline` and only checks `resultHash != bytes32(0)`. Off-chain output quality is not verified on-chain (no optimistic challenge window or ZK/TEE verifier is enforced in this MVP).
+- **Orchestrator-Selected Awarding**: `awardBid(taskId, worker)` allows the orchestrator key or vault owner to select any valid bidder up to `maxBudget`; the contract does not force selection of the numerically lowest bid.
+- **Vault Session Key Mapping Collision**: `Vouch8Vault.sessions` is keyed solely by `agentKey`. Calling `grantSession(agentKey, ...)` overwrites any existing policy under that `agentKey` address, so each session should use a freshly generated keypair.
+- **Registry Sybil Threshold**: `registerAgent` is permissionless and initializes every new wallet at `reputationScore = 100`. To block fresh unestablished wallets, orchestrators must pass `minReputation > 100` to `postTask`. Also, `Vouch8ERC8004Registry.setEscrowContract` remains owner-updatable (`onlyOwner`), and `Vouch8Escrow` does not include a `cancelTask` method for un-awarded `Open` tasks (no funds are locked until `awardBid`).
+- **Time-Locked Refunds Go to Vault Balance**: `claimTimeoutRefund` is permissionless after `deadline` and credits `t.lockedAmount` back into `Vouch8Vault.balances[vaultOwner]` (which the principal withdraws via `Vouch8Vault.withdraw`), rather than transferring directly to the principal's EOA.
 
 ---
 
 ## License
 
-MIT License.
+Released under the [MIT License](./LICENSE).

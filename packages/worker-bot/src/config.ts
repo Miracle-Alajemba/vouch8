@@ -54,9 +54,7 @@ export function loadConfig(): WorkerBotConfig {
     throw new Error("Invalid contract address configuration.");
   }
 
-  // Allow a default fallback key for zero-config demonstration if needed
-  const defaultWorkerKey = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
-  const workerPrivateKey = parseHexKey(process.env.WORKER_PRIVATE_KEY, defaultWorkerKey);
+  const workerPrivateKey = parseHexKey(process.env.WORKER_PRIVATE_KEY);
 
   const orchestratorPrivateKey = process.env.ORCHESTRATOR_PRIVATE_KEY
     ? parseHexKey(process.env.ORCHESTRATOR_PRIVATE_KEY)

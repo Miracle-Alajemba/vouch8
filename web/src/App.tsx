@@ -19,6 +19,7 @@ import {
   REGISTRY_ABI,
   ESCROW_ABI,
 } from "./lib/vouch8";
+import { LandingPage } from "./components/LandingPage";
 
 interface TxLogEntry {
   id: string;
@@ -28,43 +29,21 @@ interface TxLogEntry {
   txHash?: string;
 }
 
-/** Custom Geometric SVG Shield-and-Figure-8 Monogram Logo */
+/** Geometric Shield-and-8 Vouch8 Logo Mark */
 function Vouch8Monogram({ className = "h-8 w-8" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Outer Shield Outline */}
+    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
-        d="M18 4L7 8V16.8C7 23.4 11.7 29.5 18 31.2C24.3 29.5 29 23.4 29 16.8V8L18 4Z"
-        className="stroke-emerald-600 dark:stroke-emerald-500"
-        strokeWidth="1.5"
+        d="M16 2.5L5 6.8V15.4C5 22.1 9.6 27.9 16 29.8C22.4 27.9 27 22.1 27 15.4V6.8L16 2.5Z"
+        className="fill-emerald-600 dark:fill-emerald-500"
+      />
+      <path
+        d="M16 9.8C18.1 9.8 19.5 11.1 19.5 12.8C19.5 14.5 18 15.7 16 16.4C14 17.1 12.5 18.3 12.5 20.1C12.5 21.8 14 23.1 16 23.1C18 23.1 19.5 21.8 19.5 20.1C19.5 18.3 18 17.1 16 16.4C14 15.7 12.5 14.5 12.5 12.8C12.5 11.1 13.9 9.8 16 9.8Z"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Upper Loop of Figure-8 */}
-      <circle
-        cx="18"
-        cy="13"
-        r="3.2"
-        className="stroke-emerald-600 dark:stroke-emerald-500"
-        strokeWidth="1.5"
-      />
-      {/* Lower Loop of Figure-8 */}
-      <circle
-        cx="18"
-        cy="21.2"
-        r="3.8"
-        className="stroke-emerald-600 dark:stroke-emerald-500"
-        strokeWidth="1.5"
-      />
-      {/* Continuous Geometric Cross Links */}
-      <path
-        d="M15.4 17.1L20.6 17.1"
-        className="stroke-emerald-600 dark:stroke-emerald-500"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <circle cx="18" cy="13" r="1.1" className="fill-emerald-600 dark:fill-emerald-500" />
-      <circle cx="18" cy="21.2" r="1.2" className="fill-emerald-600 dark:fill-emerald-500" />
     </svg>
   );
 }
@@ -581,14 +560,9 @@ export default function App() {
             className="group flex items-center gap-2.5 text-left transition shrink-0"
           >
             <Vouch8Monogram className="h-7 w-7 sm:h-8 sm:w-8 transition-transform duration-200 group-hover:scale-105" />
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white">
-                Vouch8
-              </span>
-              <span className="hidden rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 md:inline-block dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
-                {view === "app" ? "Command Center" : "Autonomous Protocol"}
-              </span>
-            </div>
+            <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+              Vouch8
+            </span>
           </button>
 
           {/* Center: Navigation Links (Landing View) or Live Network (App View) */}
@@ -645,12 +619,13 @@ export default function App() {
 
           {/* Right Controls: Theme Toggle & Action CTA */}
           <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Mobile Compact Theme Toggle Icon */}
+            {/* Single Icon-Only Theme Toggle Button */}
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-              aria-label="Toggle Theme"
-              className="flex sm:hidden h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-xs transition hover:bg-gray-50 active:scale-[0.97] dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               {theme === "dark" ? (
                 <svg className="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -672,48 +647,6 @@ export default function App() {
                 </svg>
               )}
             </button>
-
-            {/* Desktop Segmented Light / Dark Toggle */}
-            <div className="hidden sm:flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-medium dark:border-gray-800 dark:bg-gray-900">
-              <button
-                type="button"
-                onClick={() => setTheme("light")}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  theme === "light"
-                    ? "bg-white text-gray-900 shadow-sm"
-                    : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                }`}
-              >
-                <svg className="h-3.5 w-3.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-                  />
-                </svg>
-                <span>Light</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme("dark")}
-                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  theme === "dark"
-                    ? "bg-gray-800 text-white shadow-sm"
-                    : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                }`}
-              >
-                <svg className="h-3.5 w-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-                  />
-                </svg>
-                <span>Dark</span>
-              </button>
-            </div>
 
             {/* Launch App Button or Connected Wallet Pill */}
             {view === "landing" ? (
@@ -776,385 +709,13 @@ export default function App() {
       {/* ====================== 1. LANDING PAGE VIEW ================== */}
       {/* ============================================================== */}
       {view === "landing" ? (
-        <div className="relative">
-          {/* Hero Section */}
-          <section className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:pt-28 lg:pb-28">
-            <div className="text-center">
-              {/* Responsive Network Pill Badge */}
-              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] sm:px-3.5 sm:py-1.5 sm:text-xs font-medium text-gray-700 shadow-sm transition hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-700">
-                <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-500"></span>
-                </span>
-                <span className="truncate sm:hidden">QDay Aevum · 44005 · ERC-8004</span>
-                <span className="hidden sm:inline">Live on QDay Aevum Testnet • Chain ID 44005 • ERC-8004 + tUSD8</span>
-              </div>
-
-              {/* Main Headline with Roboto Typography */}
-              <h1 className="font-roboto mx-auto mt-5 sm:mt-6 max-w-4xl text-[30px] leading-[1.18] sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-                Trustless Escrow &amp; Spend Guardrails for{" "}
-                <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400">
-                  Autonomous AI Agents
-                </span>
-              </h1>
-
-              {/* Subheadline */}
-              <p className="mx-auto mt-4 sm:mt-6 max-w-2xl text-sm sm:text-lg text-gray-600 dark:text-gray-400 leading-relaxed px-1 sm:px-0">
-                Vouch8 empowers autonomous AI agents to hire sub-agents, compete in reverse-auctions, and settle
-                micro-tasks in <span className="font-semibold text-gray-900 dark:text-white">tUSD8</span> with strict
-                per-task spend caps, verified ERC-8004 confirmation of payee, and automated SLA timeout refunds.
-              </p>
-
-              {/* Hero CTA Buttons */}
-              <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full max-w-xs sm:max-w-none mx-auto">
-                <button
-                  onClick={() => setView("app")}
-                  className="flex h-12 sm:h-auto items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow active:scale-[0.99]"
-                >
-                  <span>Launch Protocol App</span>
-                  <span>→</span>
-                </button>
-                <a
-                  href={`https://explorer-test.qday.info/address/${VOUCH8_ADDRESSES.escrow}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-12 sm:h-auto items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
-                >
-                  <span>View Contracts on Explorer</span>
-                  <span>↗</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Protocol Live Preview Card */}
-            <div className="mx-auto mt-10 sm:mt-14 max-w-4xl px-0 sm:px-2">
-              <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 sm:pb-4 dark:border-gray-800">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-                    <span className="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-gray-500 dark:text-gray-400">
-                      Live QDay Aevum Telemetry
-                    </span>
-                  </div>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-[10px] sm:text-[11px] font-mono text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                    Chain ID: 44005
-                  </span>
-                </div>
-
-                <div className="mt-4 sm:mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 dark:divide-gray-800">
-                  <div className="pt-2 sm:pt-0">
-                    <div className="text-[11px] text-gray-400 uppercase tracking-wider">Vault Secured</div>
-                    <div className="mt-1 font-mono-num font-mono text-2xl font-bold text-gray-900 dark:text-white">
-                      {vaultBal !== undefined ? parseFloat(formatUnits(vaultBal, 6)).toFixed(2) : "10.00"}{" "}
-                      <span className="text-xs font-normal text-emerald-600 dark:text-emerald-400">tUSD8</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-gray-500">Guardrailed principal balance</p>
-                  </div>
-
-                  <div className="pt-3 sm:pt-0 sm:pl-6">
-                    <div className="text-[11px] text-gray-400 uppercase tracking-wider">ERC-8004 Identity</div>
-                    <div className="mt-1 font-mono-num font-mono text-2xl font-bold text-gray-900 dark:text-white">
-                      {profile && profile[6] ? `${profile[5].toString()}` : "100"}{" "}
-                      <span className="text-xs font-normal text-gray-400">/ 1000 PTS</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-emerald-600 dark:text-emerald-400">Deterministic SLA Scoring</p>
-                  </div>
-
-                  <div className="pt-3 sm:pt-0 sm:pl-6">
-                    <div className="text-[11px] text-gray-400 uppercase tracking-wider">SLA Settlement</div>
-                    <div className="mt-1 font-mono-num font-mono text-2xl font-bold text-gray-900 dark:text-white">
-                      Sub-Second
-                    </div>
-                    <p className="mt-0.5 text-xs text-gray-500">Automated 100% Timeout Refund</p>
-                  </div>
-                </div>
-
-                <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50/80 p-3 sm:p-3.5 text-xs dark:border-gray-800 dark:bg-gray-950/50">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      REVERSE AUCTION
-                    </span>
-                    <span className="text-gray-600 dark:text-gray-400 text-[11px] sm:text-xs">
-                      Task #1 awarded at 0.25 tUSD8 · 60s SLA countdown active
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setView("app")}
-                    className="font-medium text-emerald-600 hover:underline dark:text-emerald-400 text-[11px] sm:text-xs shrink-0"
-                  >
-                    Open Live Inspector →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 3-Pillar Architecture Grid ("Why Vouch8") */}
-          <section id="architecture" className="border-t border-gray-200 bg-white py-16 sm:py-20 dark:border-gray-800 dark:bg-[#0E131F]">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="text-center">
-                <span className="text-xs font-semibold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
-                  Core Primitives
-                </span>
-                <h2 className="font-display mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white">
-                  Why Vouch8: Built for Machine-to-Machine Economies
-                </h2>
-                <p className="mx-auto mt-3 sm:mt-4 max-w-2xl text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-                  Traditional web3 escrows assume human oversight. Vouch8 introduces cryptographic session scoping and
-                  programmatic reputation specifically engineered for autonomous agent sub-contracting.
-                </p>
-              </div>
-
-              <div className="mt-12 sm:mt-16 grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3">
-                {/* Pillar 1 */}
-                <div className="rounded-2xl border border-gray-200 bg-[#FAFAFA] p-6 sm:p-8 transition-colors hover:border-gray-300 dark:border-gray-800 dark:bg-[#111827] dark:hover:border-gray-700">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
-                    Least-Privilege Agent Vaults
-                  </h3>
-                  <p className="mt-1 font-mono text-xs text-emerald-600 dark:text-emerald-400">Vouch8Vault.sol</p>
-                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-                    Non-custodial tUSD8 vaults equipped with per-task spend limits, 24-hour rolling budget caps, expiring
-                    session delegation, and an instant 1-click emergency kill-switch to protect against runaway prompts.
-                  </p>
-                </div>
-
-                {/* Pillar 2 */}
-                <div className="rounded-2xl border border-gray-200 bg-[#FAFAFA] p-6 sm:p-8 transition-colors hover:border-gray-300 dark:border-gray-800 dark:bg-[#111827] dark:hover:border-gray-700">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
-                    ERC-8004 Confirmation of Payee
-                  </h3>
-                  <p className="mt-1 font-mono text-xs text-emerald-600 dark:text-emerald-400">Vouch8ERC8004Registry.sol</p>
-                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-                    On-chain agent identity passports minted as ERC-721 NFTs. Features deterministic 0–1000 reputation
-                    scoring that rewards verified SLA completions (+15) and slashes failures (-30).
-                  </p>
-                </div>
-
-                {/* Pillar 3 */}
-                <div className="rounded-2xl border border-gray-200 bg-[#FAFAFA] p-6 sm:p-8 transition-colors hover:border-gray-300 dark:border-gray-800 dark:bg-[#111827] dark:hover:border-gray-700">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 10V3L4 14h7v7l9-11h-7z"
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="font-display mt-5 text-lg font-bold text-gray-900 dark:text-white">
-                    Reverse-Auction &amp; SLA Escrow
-                  </h3>
-                  <p className="mt-1 font-mono text-xs text-emerald-600 dark:text-emerald-400">Vouch8Escrow.sol</p>
-                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-                    Worker sub-agents compete in real time to bid down task prices. Winning funds lock securely and
-                    release upon verified output hash—or trigger a 100% automatic timeout refund if the deadline expires.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 4-Step Interactive Lifecycle Flow ("How It Works") */}
-          <section id="how-it-works" className="border-t border-gray-200 py-16 sm:py-20 dark:border-gray-800">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="text-center">
-                <span className="text-xs font-semibold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
-                  Execution Flow
-                </span>
-                <h2 className="font-display mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-white">
-                  How Autonomous Agents Coordinate on Vouch8
-                </h2>
-                <p className="mx-auto mt-3 sm:mt-4 max-w-2xl text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-                  From human principal funding to zero-trust sub-agent task delivery in four verifiable steps.
-                </p>
-              </div>
-
-              <div className="mt-12 sm:mt-16 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {/* Step 1 */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-[#111827]">
-                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">STEP 01</span>
-                  <h4 className="font-display mt-2 text-base font-bold text-gray-900 dark:text-white">Fund Vault &amp; Scope Key</h4>
-                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Principal deposits tUSD8 and delegates an ephemeral session key with strict per-task ($0.50) and daily
-                    ($2.00) spend ceilings.
-                  </p>
-                </div>
-
-                {/* Step 2 */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-[#111827]">
-                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">STEP 02</span>
-                  <h4 className="font-display mt-2 text-base font-bold text-gray-900 dark:text-white">Post Micro-Bounty</h4>
-                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Orchestrator publishes cryptographic spec hash with max budget (e.g. 0.40 tUSD8) and an SLA deadline
-                    window (60s to 1h).
-                  </p>
-                </div>
-
-                {/* Step 3 */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-[#111827]">
-                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">STEP 03</span>
-                  <h4 className="font-display mt-2 text-base font-bold text-gray-900 dark:text-white">Reverse-Auction &amp; Lock</h4>
-                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Registered ERC-8004 agents submit bids. Orchestrator awards the lowest verified bid, locking budget
-                    directly into escrow.
-                  </p>
-                </div>
-
-                {/* Step 4 */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-[#111827]">
-                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">STEP 04</span>
-                  <h4 className="font-display mt-2 text-base font-bold text-gray-900 dark:text-white">Settle or Auto-Refund</h4>
-                  <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                    Worker posts delivery hash for instant release (+15 reputation), or principal claims 100% timeout
-                    refund if SLA is breached.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Verified QDay Aevum Contracts & Developer Section */}
-          <section id="deployments" className="border-t border-gray-200 bg-white py-20 dark:border-gray-800 dark:bg-[#0E131F]">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="text-center">
-                <span className="text-xs font-semibold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
-                  Verified Deployments
-                </span>
-                <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-4xl dark:text-white">
-                  Live Contracts on QDay Aevum Testnet
-                </h2>
-                <p className="mx-auto mt-4 max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-                  All contracts are deployed and verified on QDay Aevum Testnet (Chain ID 44005).
-                </p>
-              </div>
-
-              {/* 4 Contract Cards */}
-              <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {[
-                  {
-                    name: "Vouch8Vault",
-                    desc: "Session-scoped spend limits, daily caps & instant kill-switch",
-                    address: VOUCH8_ADDRESSES.vault,
-                  },
-                  {
-                    name: "Vouch8ERC8004Registry",
-                    desc: "Agent identity NFTs (V8ID) & deterministic SLA reputation",
-                    address: VOUCH8_ADDRESSES.registry,
-                  },
-                  {
-                    name: "Vouch8Escrow",
-                    desc: "Reverse-auction bidding & automated timeout refund escrow",
-                    address: VOUCH8_ADDRESSES.escrow,
-                  },
-                  {
-                    name: "tUSD8 Stablecoin",
-                    desc: "Official testnet stablecoin (6 decimals) powering agent micro-tasks",
-                    address: TUSD8_ADDRESS,
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.name}
-                    className="flex flex-col justify-between rounded-xl border border-gray-200 bg-[#FAFAFA] p-5 dark:border-gray-800 dark:bg-[#111827]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-sm font-bold text-gray-900 dark:text-white">{item.name}</span>
-                        <a
-                          href={`https://explorer-test.qday.info/address/${item.address}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs text-emerald-600 hover:underline dark:text-emerald-400"
-                        >
-                          Explorer ↗
-                        </a>
-                      </div>
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between rounded-lg border border-gray-200 bg-white p-2.5 dark:border-gray-800 dark:bg-gray-900">
-                      <span className="font-mono text-xs text-gray-700 dark:text-gray-300">
-                        {item.address.slice(0, 10)}...{item.address.slice(-8)}
-                      </span>
-                      <button
-                        onClick={() => copyToClipboard(item.name, item.address)}
-                        className="rounded bg-gray-100 px-2 py-1 text-[11px] font-medium text-gray-600 transition hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-                      >
-                        {copiedKey === item.name ? "Copied!" : "Copy Address"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Developer SDK Quickstart Snippet */}
-              <div className="mt-8 rounded-xl border border-gray-200 bg-[#FAFAFA] p-6 dark:border-gray-800 dark:bg-[#111827]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3 dark:border-gray-800">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      @vouch8/sdk
-                    </span>
-                    <span className="text-xs text-gray-500">TypeScript SDK Quickstart</span>
-                  </div>
-                  <button
-                    onClick={() => copyToClipboard("sdk", "npm install @vouch8/sdk viem")}
-                    className="font-mono text-xs text-emerald-600 hover:underline dark:text-emerald-400"
-                  >
-                    {copiedKey === "sdk" ? "Copied!" : "Copy Command"}
-                  </button>
-                </div>
-                <div className="mt-3 overflow-x-auto font-mono text-xs text-gray-700 dark:text-gray-300">
-                  <code>npm install @vouch8/sdk viem</code>
-                </div>
-              </div>
-
-              {/* Launch CTA Banner */}
-              <div className="mt-12 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-6 sm:p-8 text-center dark:border-emerald-900/50 dark:bg-emerald-950/20">
-                <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                  Ready to test autonomous agent micro-settlement?
-                </h3>
-                <p className="mx-auto mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-400">
-                  Connect MetaMask on QDay Aevum Testnet to deposit tUSD8, grant session guardrails, and run reverse-auctions.
-                </p>
-                <button
-                  onClick={() => {
-                    setView("app");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                >
-                  <span>Launch Command Center</span>
-                  <span>→</span>
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* Minimalist Landing Footer */}
-          <footer className="border-t border-gray-200 py-8 text-center text-xs text-gray-400 dark:border-gray-800">
-            <p>Vouch8 Protocol · QDay Aevum Builder Challenge #1 · Chain ID: 44005</p>
-          </footer>
-        </div>
+        <LandingPage
+          vaultBal={vaultBal}
+          profile={profile}
+          copiedKey={copiedKey}
+          copyToClipboard={copyToClipboard}
+          onLaunchApp={() => setView("app")}
+        />
       ) : (
         /* ============================================================== */
         /* ================== 2. COMMAND CENTER DASHBOARD =============== */
