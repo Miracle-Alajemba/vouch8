@@ -12,6 +12,60 @@ export const qdayAevum = defineChain({
   },
 });
 
+export interface Eip1193Provider {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+}
+
+export const QDAY_AEVUM_HEX_CHAIN_ID = `0x${qdayAevum.id.toString(16)}`;
+
+export const QDAY_AEVUM_NETWORK_PARAMS = {
+  chainId: QDAY_AEVUM_HEX_CHAIN_ID,
+  chainName: qdayAevum.name,
+  nativeCurrency: qdayAevum.nativeCurrency,
+  rpcUrls: [...qdayAevum.rpcUrls.default.http],
+  blockExplorerUrls: [qdayAevum.blockExplorers.default.url],
+};
+
+/**
+ * Switches an EIP-1193 wallet to QDay Aevum Testnet (44005), automatically
+ * calling `wallet_addEthereumChain` when the network is not yet configured.
+ */
+export async function addOrSwitchQDayAevum(provider?: Eip1193Provider | null): Promise<void> {
+  const eth =
+    provider ??
+    (typeof window !== "undefined" ? (window as { ethereum?: Eip1193Provider }).ethereum : undefined);
+  if (!eth?.request) {
+    throw new Error("No EVM wallet provider detected.");
+  }
+
+  try {
+    await eth.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: QDAY_AEVUM_HEX_CHAIN_ID }],
+    });
+  } catch (err: unknown) {
+    const e = err as { code?: number; data?: { originalError?: { code?: number } } };
+    const code = e?.code ?? e?.data?.originalError?.code;
+    if (code === 4001) {
+      throw err;
+    }
+
+    await eth.request({
+      method: "wallet_addEthereumChain",
+      params: [QDAY_AEVUM_NETWORK_PARAMS],
+    });
+
+    try {
+      await eth.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: QDAY_AEVUM_HEX_CHAIN_ID }],
+      });
+    } catch {
+      // Many wallets automatically switch right after wallet_addEthereumChain.
+    }
+  }
+}
+
 export const TUSD8_ADDRESS = "0x456569838f1d43009A91ebA4263147Afd7233483" as const;
 
 export const VOUCH8_ADDRESSES = {

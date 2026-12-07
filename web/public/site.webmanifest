@@ -1,0 +1,26 @@
+{
+  "name": "Vouch8",
+  "short_name": "Vouch8",
+  "description": "Trustless micro-escrow, ERC-8004 reputation passports, and bounded session-key guardrails for autonomous AI agents on QDay Aevum.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

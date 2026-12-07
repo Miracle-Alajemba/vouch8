@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   useAccount,
   useConnect,
@@ -12,6 +12,8 @@ import { injected } from "wagmi/connectors";
 import { parseUnits, formatUnits, keccak256, toBytes, isAddress } from "viem";
 import {
   qdayAevum,
+  addOrSwitchQDayAevum,
+  type Eip1193Provider,
   TUSD8_ADDRESS,
   VOUCH8_ADDRESSES,
   ERC20_ABI,
@@ -20,6 +22,7 @@ import {
   ESCROW_ABI,
 } from "./lib/vouch8";
 import { LandingPage } from "./components/LandingPage";
+import { Vouch8Monogram } from "./components/Vouch8Logo";
 
 interface TxLogEntry {
   id: string;
@@ -27,25 +30,6 @@ interface TxLogEntry {
   status: "SUCCESS" | "PENDING" | "ERROR";
   message: string;
   txHash?: string;
-}
-
-/** Geometric Shield-and-8 Vouch8 Logo Mark */
-function Vouch8Monogram({ className = "h-8 w-8" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M16 2.5L5 6.8V15.4C5 22.1 9.6 27.9 16 29.8C22.4 27.9 27 22.1 27 15.4V6.8L16 2.5Z"
-        className="fill-emerald-600 dark:fill-emerald-500"
-      />
-      <path
-        d="M16 9.8C18.1 9.8 19.5 11.1 19.5 12.8C19.5 14.5 18 15.7 16 16.4C14 17.1 12.5 18.3 12.5 20.1C12.5 21.8 14 23.1 16 23.1C18 23.1 19.5 21.8 19.5 20.1C19.5 18.3 18 17.1 16 16.4C14 15.7 12.5 14.5 12.5 12.8C12.5 11.1 13.9 9.8 16 9.8Z"
-        stroke="#FFFFFF"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 export default function App() {
@@ -83,11 +67,13 @@ export default function App() {
   }, [theme]);
 
   // Wagmi Hooks
-  const { address, isConnected, chainId } = useAccount();
-  const { connect } = useConnect();
+  const { address, isConnected, chainId, connector } = useAccount();
+  const { connectAsync } = useConnect();
   const { disconnect } = useDisconnect();
-  const { switchChain } = useSwitchChain();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync, isPending } = useWriteContract();
+  const [isSwitchingNetwork, setIsSwitchingNetwork] = useState(false);
+  const lastPromptedWalletRef = useRef<string | null>(null);
 
   // Connected wallet native tQDAY gas balance
   const { data: gasBalance } = useBalance({
@@ -126,7 +112,7 @@ export default function App() {
     },
   ]);
 
-  const addLog = (status: "SUCCESS" | "PENDING" | "ERROR", message: string, txHash?: string) => {
+  const addLog = useCallback((status: "SUCCESS" | "PENDING" | "ERROR", message: string, txHash?: string) => {
     setTxLog((prev) => [
       {
         id: Math.random().toString(36).substring(2, 9),
@@ -137,9 +123,77 @@ export default function App() {
       },
       ...prev,
     ]);
-  };
+  }, []);
 
   const clearLog = () => setTxLog([]);
+
+  const handleEnsureQDayNetwork = useCallback(async (): Promise<boolean> => {
+    if (chainId === qdayAevum.id) return true;
+    try {
+      setIsSwitchingNetwork(true);
+      addLog("PENDING", "Switching wallet to QDay Aevum Testnet (Chain ID 44005)...");
+      try {
+        await switchChainAsync({ chainId: qdayAevum.id });
+        addLog("SUCCESS", "Connected to QDay Aevum Testnet (Chain ID 44005).");
+        return true;
+      } catch (switchErr: unknown) {
+        const e = switchErr as { code?: number; data?: { originalError?: { code?: number } } };
+        const code = e?.code ?? e?.data?.originalError?.code;
+        if (code === 4001) throw switchErr;
+
+        const provider = (await connector?.getProvider?.()) as Eip1193Provider | undefined;
+        await addOrSwitchQDayAevum(provider);
+        addLog("SUCCESS", "Added & switched to QDay Aevum Testnet (Chain ID 44005).");
+        return true;
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      addLog("ERROR", `Could not switch/add QDay Aevum Testnet: ${msg}`);
+      return false;
+    } finally {
+      setIsSwitchingNetwork(false);
+    }
+  }, [chainId, switchChainAsync, connector, addLog]);
+
+  const handleConnectWallet = async () => {
+    try {
+      const result = await connectAsync({ connector: injected() });
+      if (result.chainId !== qdayAevum.id) {
+        lastPromptedWalletRef.current = `${result.accounts[0]}:${result.chainId}`;
+        await handleEnsureQDayNetwork();
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      addLog("ERROR", `Wallet connection failed: ${msg}`);
+    }
+  };
+
+  useEffect(() => {
+    if (!isConnected || !address) {
+      lastPromptedWalletRef.current = null;
+      return;
+    }
+    if (chainId !== qdayAevum.id) {
+      const key = `${address}:${chainId ?? "unknown"}`;
+      if (lastPromptedWalletRef.current !== key) {
+        lastPromptedWalletRef.current = key;
+        queueMicrotask(() => {
+          void handleEnsureQDayNetwork();
+        });
+      }
+    }
+  }, [isConnected, address, chainId, handleEnsureQDayNetwork]);
+
+  const ensureReadyForTx = async (): Promise<boolean> => {
+    if (!address) {
+      addLog("ERROR", "Connect your wallet first.");
+      return false;
+    }
+    if (chainId !== qdayAevum.id) {
+      return await handleEnsureQDayNetwork();
+    }
+    return true;
+  };
 
   // On-Chain Reads
   const { data: walletTusd8, refetch: refetchWallet } = useReadContract({
@@ -329,7 +383,7 @@ export default function App() {
   // Handlers
   const handleDeposit = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx())) return;
       const units = parseUnits(depositAmt, 6);
       addLog("PENDING", `Approving ${depositAmt} tUSD8 for Vouch8Vault...`);
       await writeContractAsync({
@@ -355,7 +409,7 @@ export default function App() {
 
   const handleWithdraw = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx())) return;
       const units = parseUnits(withdrawAmt, 6);
       addLog("PENDING", `Withdrawing ${withdrawAmt} tUSD8 from Vouch8Vault...`);
       const hash = await writeContractAsync({
@@ -374,7 +428,7 @@ export default function App() {
 
   const handleGrantSession = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx()) || !address) return;
       const targetKey = (agentKey && isAddress(agentKey) ? agentKey : address) as `0x${string}`;
       const durationSeconds = BigInt(Math.max(1, parseInt(sessionDurationDays, 10)) * 86400);
 
@@ -399,7 +453,7 @@ export default function App() {
 
   const handleRevokeSession = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx()) || !address) return;
       const targetKey = (agentKey && isAddress(agentKey) ? agentKey : address) as `0x${string}`;
       addLog("PENDING", `KILL-SWITCH: Revoking session ${targetKey.slice(0, 8)}...`);
       const hash = await writeContractAsync({
@@ -417,7 +471,7 @@ export default function App() {
 
   const handleRegisterAgent = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx()) || !address) return;
       const payout = payoutWalletInput && isAddress(payoutWalletInput) ? payoutWalletInput : address;
       addLog("PENDING", `Minting ERC-8004 Passport for @${agentHandle}...`);
       const hash = await writeContractAsync({
@@ -435,7 +489,7 @@ export default function App() {
 
   const handlePostTask = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx())) return;
       addLog("PENDING", `Posting micro-bounty to Vouch8Escrow...`);
       const hash = await writeContractAsync({
         address: VOUCH8_ADDRESSES.escrow,
@@ -458,7 +512,7 @@ export default function App() {
 
   const handleBidAndAward = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx()) || !address) return;
       const id = parsedTaskId;
       addLog("PENDING", `Submitting bid of ${bidAmt} tUSD8 on Task #${id}...`);
       await writeContractAsync({
@@ -484,7 +538,7 @@ export default function App() {
 
   const handleSettle = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx())) return;
       const id = parsedTaskId;
       addLog("PENDING", `Settling Task #${id} with delivery proof...`);
       const hash = await writeContractAsync({
@@ -504,7 +558,7 @@ export default function App() {
 
   const handleRefund = async () => {
     try {
-      if (!address) return;
+      if (!(await ensureReadyForTx())) return;
       const id = parsedTaskId;
       addLog("PENDING", `Claiming timeout refund on Task #${id}...`);
       const hash = await writeContractAsync({
@@ -659,19 +713,20 @@ export default function App() {
               </button>
             ) : (
               <>
-                {/* Network Switcher if needed */}
+                {/* Network Switcher / Auto-Add QDay Aevum */}
                 {isConnected && chainId !== qdayAevum.id && (
                   <button
-                    onClick={() => switchChain({ chainId: qdayAevum.id })}
-                    className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 sm:px-3 sm:py-1.5 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                    disabled={isSwitchingNetwork}
+                    onClick={() => void handleEnsureQDayNetwork()}
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 sm:px-3 sm:py-1.5 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                   >
-                    Switch to Aevum
+                    {isSwitchingNetwork ? "Adding Aevum..." : "Add & Switch Aevum"}
                   </button>
                 )}
 
                 {!isConnected ? (
                   <button
-                    onClick={() => connect({ connector: injected() })}
+                    onClick={() => void handleConnectWallet()}
                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700 sm:px-3.5"
                   >
                     Connect Wallet
@@ -757,6 +812,25 @@ export default function App() {
               </button>
             </div>
           </div>
+
+          {/* Wrong Network Banner with 1-Click Add & Switch */}
+          {isConnected && chainId !== qdayAevum.id && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-sm dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <div>
+                <span className="font-semibold">Wrong network detected (Chain ID {chainId ?? "unknown"}).</span>{" "}
+                <span className="text-amber-800/90 dark:text-amber-300/90">
+                  Vouch8 runs on QDay Aevum Testnet (Chain ID 44005). Click to add it to your wallet and switch automatically.
+                </span>
+              </div>
+              <button
+                disabled={isSwitchingNetwork}
+                onClick={() => void handleEnsureQDayNetwork()}
+                className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
+              >
+                {isSwitchingNetwork ? "Prompting Wallet..." : "Add & Switch to QDay Aevum"}
+              </button>
+            </div>
+          )}
 
           {/* Faucet Notification Banner */}
           {faucetStatus === "success" && faucetTxHash && (
@@ -1705,7 +1779,10 @@ export default function App() {
 
           {/* Minimalist App Footer */}
           <footer className="mt-12 border-t border-[#E5E7EB] py-6 text-center text-xs text-gray-400 dark:border-[#1F2937]">
-            <p>Vouch8 Protocol · Built for QDay Aevum Builder Challenge #1 · Chain ID: 44005</p>
+            <div className="inline-flex items-center justify-center gap-2">
+              <Vouch8Monogram className="h-4 w-4 shrink-0" />
+              <p>Vouch8 Protocol · Built for QDay Aevum Builder Challenge #1 · Chain ID: 44005</p>
+            </div>
           </footer>
         </main>
       )}

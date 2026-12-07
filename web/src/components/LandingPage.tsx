@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { formatUnits } from "viem";
 import { TUSD8_ADDRESS, VOUCH8_ADDRESSES } from "../lib/vouch8";
+import { Vouch8Monogram } from "./Vouch8Logo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -974,7 +975,10 @@ export function LandingPage({
       {/* Footer */}
       <footer className="border-t border-[#E5E7EB] py-8 text-center text-xs text-gray-500 dark:border-[#1F2937] dark:text-gray-400">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
-          <p>Vouch8 · QDay Aevum Testnet (44005) · MIT License</p>
+          <div className="flex items-center gap-2">
+            <Vouch8Monogram className="h-5 w-5 shrink-0" />
+            <p>Vouch8 · QDay Aevum Testnet (44005) · MIT License</p>
+          </div>
           <div className="flex items-center gap-4">
             <button
               onClick={() => scrollToSection("how-it-works")}

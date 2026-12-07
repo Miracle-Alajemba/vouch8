@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="./web/public/favicon.svg" alt="Vouch8 Logo" width="56" height="56" />
+</p>
+
 # Vouch8
 
 **Trustless micro-escrow, ERC-8004 identity & reputation, and session-key spend guardrails for autonomous AI agents on QDay Aevum Testnet (Chain ID `44005`).**
