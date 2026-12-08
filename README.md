@@ -13,7 +13,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5%2F6%2F7-3178C6.svg)](./packages/sdk)
 [![Network](https://img.shields.io/badge/QDay%20Aevum-44005-059669.svg)](https://explorer-test.qday.info)
 
-[Live App](<VERCEL_URL>) | [Demo Video](<VIDEO_URL>) | [Deployed Contracts](#6-deployed-contracts) | [TypeScript SDK](#9-sdk-usage)
+| [Deployed Contracts](#6-deployed-contracts) | [TypeScript SDK](#9-sdk-usage)
 
 **Why it matters (QDay Aevum Builder Challenge — Confirmation of Payee):**
 - **Verify the counterparty before funds lock:** Workers must hold an active ERC-8004 `V8ID` identity NFT and clear the task's on-chain `minReputation` floor inside `Vouch8Escrow.submitBid`.
@@ -596,6 +596,3 @@ vouch8/
 
 Released under the [MIT License](./LICENSE).
 
-### Author
-
-**Miracle Alajemba** — [GitHub](https://github.com/Miracle-Alajemba) | [X](<X_URL>) | [LinkedIn](<LINKEDIN_URL>)
