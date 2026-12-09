@@ -26,6 +26,7 @@
 - [2. How Vouch8 Solves It](#2-how-vouch8-solves-it)
 - [3. Architecture](#3-architecture)
 - [4. The Three Contracts](#4-the-three-contracts)
+- [How Vouch8 Uses Platform Primitives](#how-vouch8-uses-platform-primitives)
 - [5. Reputation Model](#5-reputation-model)
 - [6. Deployed Contracts](#6-deployed-contracts)
 - [7. Quickstart (5 Minutes)](#7-quickstart-5-minutes)
@@ -36,6 +37,8 @@
 - [11. Web Dashboard](#11-web-dashboard)
 - [12. Testing](#12-testing)
 - [13. Security Notes & Known Limitations](#13-security-notes--known-limitations)
+- [Real-World Utility and Business Model](#real-world-utility-and-business-model)
+- [Judging Criteria Map](#judging-criteria-map)
 - [14. Roadmap](#14-roadmap)
 - [15. Repo Layout, Tech Stack, License & Author](#15-repo-layout-tech-stack-license--author)
 
@@ -171,6 +174,16 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 ---
 
+## How Vouch8 Uses Platform Primitives
+
+- **`tUSD8` on QDay Aevum Testnet (`0x456569838f1d43009A91ebA4263147Afd7233483`):** 6-decimal ERC-20 stablecoin used end-to-end for `Vouch8Vault` deposits/withdrawals, `Vouch8Escrow` bid locks, worker `settleTask` payouts, and 100% `creditRefund` recoveries.
+- **Scoped session keys & spend caps (`Vouch8Vault`):** `Vouch8Vault` is a non-custodial ERC-20 escrow-treasury and authorization contract (not an ERC-4337 smart account). Principals hold `balances[owner]` inside the vault and authorize orchestrator EOA keys via `sessions[agentKey]`, enforcing `maxPerTask`, a rolling 24-hour `dailyLimit`, `expiresAt`, and 1-click `revokeSession` whenever `Vouch8Escrow` calls `spendForEscrow`.
+- **`V8ID` passport (`Vouch8ERC8004Registry`) vs. ERC-8004:**
+  - **Implemented:** ERC-721 identity passport (`"V8ID"`) with `ERC721URIStorage` `metadataURI`, unique `handle -> address` resolution, bound `payoutWallet`, `completedTasks` / `missedTasks` counters, `reputationScore` (`0–1000`, `100` start, `+15` / `-30`), `isVerifiedAgent(agent, minReputation)` auction gating, and escrow-only `recordSLAOutcome`.
+  - **Not implemented:** Separate Validation Registry (ZK, TEE, or staked re-execution attestation), EIP-712 / ERC-1271 signed feedback-authorization payloads, cross-chain reputation portability, and an `_update` transfer lock preventing ERC-721 `V8ID` transfers (though `profiles[msg.sender]` stays bound to the minter's address).
+
+---
+
 ## 5. Reputation Model
 
 - **Score range:** `[0, 1000]` (clamped on every update in `Vouch8ERC8004Registry.recordSLAOutcome`).
@@ -263,7 +276,7 @@ If your vault already holds `>= DEMO_BOUNTY_BUDGET` (`0.25 tUSD8` default), `Orc
 
 ## 8. Demos
 
-Root `package.json` defines `demo` (`pnpm --filter @vouch8/worker-bot demo`) and `demo:fail` (`pnpm --filter @vouch8/worker-bot demo:fail`).
+Root `package.json` defines `demo` (`pnpm --filter @vouch8/worker-bot demo`), `demo:fail` (`pnpm --filter @vouch8/worker-bot demo:fail`), and `demo:guardrails` (`pnpm --filter @vouch8/worker-bot demo:guardrails`).
 
 ### 1. Happy Path: Reverse Auction & On-Time Settlement (`+15` Reputation)
 
@@ -329,12 +342,48 @@ pnpm demo:fail
 [21:08:34] [REPUTATION] Score: 115 → 85 (-30) [SLA DEADLINE BREACH (-30)]
 ```
 
-### 3. Spend Cap & Instant Kill-Switch (`revokeSession`)
+### 3. Spend Cap, Daily Limit & Kill-Switch (`pnpm demo:guardrails`)
 
-There is no separate standalone CLI kill-switch script in root `package.json`. The kill-switch and cap enforcement are directly exercisable and verified in three places:
-- **Foundry test:** `cd contracts && forge test -vv` (`testSessionCapAndRevocationGuardrails` reverts with `"Exceeds per-task cap"` and `"Session revoked"` after `vault.revokeSession`).
-- **SDK:** `await client.revokeSession(agentKey)` in `@vouch8/sdk`.
-- **Web Dashboard:** Click **Revoke Session** in the Session Key Guardrails panel inside `web/src/App.tsx`.
+**Command:**
+
+```bash
+pnpm demo:guardrails
+```
+
+**What it executes ([`packages/worker-bot/src/guardrails-demo.ts`](./packages/worker-bot/src/guardrails-demo.ts)):**
+1. Ensures an active `V8ID`, sufficient vault balance, and a session with `maxPerTask = 0.30 tUSD8`.
+2. Posts an oversized `0.50 tUSD8` bounty and attempts to award a `0.45 tUSD8` bid -> reverts (`"Exceeds per-task cap"`, `BLOCKED: exceeds per-task cap (0.30)`) with vault balance unchanged, then posts, awards, and settles a compliant `0.25 tUSD8` (`0.225` bid) bounty.
+3. Grants a temporary low daily-limit session (`0.02 tUSD8` per-task and 24h cap), completes one tiny `0.015 tUSD8` award, and attempts a second `0.015 tUSD8` award -> reverts (`"Exceeds 24h daily limit"`, `BLOCKED: daily limit reached`).
+4. Triggers the emergency kill-switch (`revokeSession`), logs the explorer link, and attempts `postTask` -> reverts (`"Unauthorized orchestrator session"`, `BLOCKED: session revoked`).
+5. Re-grants a fresh 24h default session so `pnpm demo` and `pnpm demo:fail` keep working, then prints a summary box of all blocked amounts and unchanged vault balances during each rejected call.
+
+**Captured lifecycle excerpt (see full log in [`docs/demo-output/guardrails-run.txt`](./docs/demo-output/guardrails-run.txt)):**
+
+```text
+[13:25:11] [TASK POSTED] Task #6 open for reverse auction!
+       ↳ Max Budget: 0.5 tUSD8
+       ↳ Tx: https://explorer-test.qday.info/tx/0x16eda3a9ea609fb8ded847340c3f508c7dcc850615750f78f59406ae54b56cd1
+[13:25:19] [BID] Task #6 ← Submitted bid of 0.45 tUSD8 (https://explorer-test.qday.info/tx/0xdbaf5820b0a120000ba29abba10592d7a19773620530a0151b1f37fcf18ed49d)
+[13:25:21] [WARN] BLOCKED: exceeds per-task cap (0.3)
+[13:25:21] [GUARDRAILS]        ↳ Attempted:       0.45 tUSD8 (allowed maxPerTask: 0.3 tUSD8)
+[13:25:21] [GUARDRAILS]        ↳ Decoded revert:  Exceeds per-task cap
+[13:25:21] [GUARDRAILS]        ↳ Vault balance:   0.25 tUSD8 (unchanged)
+...
+[13:26:12] [AWARDED] Task #8 awarded! Locked: 0.015 tUSD8 · SLA Deadline in 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x5555d5e8f5da3ec7efe393a9cb66b32eae4f130a963a6472163104ad80074d13
+[13:26:27] [WARN] BLOCKED: daily limit reached
+[13:26:27] [GUARDRAILS]        ↳ Attempted:       0.015 tUSD8 (spent 0.015 + 0.015 > 0.02 dailyLimit)
+[13:26:27] [GUARDRAILS]        ↳ Decoded revert:  Exceeds 24h daily limit
+[13:26:27] [GUARDRAILS]        ↳ Vault balance:   0.01 tUSD8 (unchanged)
+[13:26:33] [SUCCESS] Kill-switch triggered: revoked session 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+       ↳ Tx: https://explorer-test.qday.info/tx/0x0c9ccc0f992c4eccf680ccd1407482044bb78c41dfc1d39c3319d94a5b8551f9
+[13:26:35] [WARN] BLOCKED: session revoked
+[13:26:35] [GUARDRAILS]        ↳ Attempted:       0.25 tUSD8 bounty post after revokeSession
+[13:26:35] [GUARDRAILS]        ↳ Decoded revert:  Unauthorized orchestrator session
+[13:26:35] [GUARDRAILS]        ↳ Vault balance:   0.01 tUSD8 (unchanged)
+```
+
+*(Note: Task #8's settlement is not logged separately in `guardrails-run.txt`, but executed on-chain (`status = Settled`), increasing worker reputation `85 -> 115` (`+15` from Task #7, `+15` from Task #8) across the run. Unit enforcement is also covered by `cd contracts && forge test -vv` via `testSessionCapAndRevocationGuardrails`.)*
 
 ## Live Demo Evidence (QDay Aevum)
 
@@ -342,11 +391,13 @@ There is no separate standalone CLI kill-switch script in root `package.json`. T
 | :--- | :--- | :--- | :--- |
 | Success run (Task #3) | `pnpm demo` | Vault deposit skipped (reused `0.275 tUSD8`), bid `0.225 tUSD8`, settled on-time | `85 -> 100` (`+15`) |
 | Failure run (Task #2) | `pnpm demo:fail` | Bid `0.225 tUSD8`, missed 15s SLA, 100% (`0.225 tUSD8`) refunded to vault | `115 -> 85` (`-30`) |
+| Guardrails run (Tasks #6–#9) | `pnpm demo:guardrails` | Blocked `0.715 tUSD8` across per-task cap, daily limit & post-revoke checks (`0.00` leaked); settled Tasks #7 & #8; restored 24h session | `85 -> 115` (`+30`) |
 
-- **Evidence files:** [`docs/demo-output/success-run.txt`](./docs/demo-output/success-run.txt) | [`docs/demo-output/failure-run.txt`](./docs/demo-output/failure-run.txt) | [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md)
-- **Key settlement transactions:**
+- **Evidence files:** [`docs/demo-output/success-run.txt`](./docs/demo-output/success-run.txt) | [`docs/demo-output/failure-run.txt`](./docs/demo-output/failure-run.txt) | [`docs/demo-output/guardrails-run.txt`](./docs/demo-output/guardrails-run.txt) | [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md)
+- **Key transactions:**
   - Success path `settleTask` (Task #3, `0.225 tUSD8` payout): [`0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337`](https://explorer-test.qday.info/tx/0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337)
   - Failure path `claimTimeoutRefund` (Task #2, `0.225 tUSD8` refunded): [`0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599`](https://explorer-test.qday.info/tx/0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599)
+  - Kill-switch `revokeSession` (Guardrails run): [`0x0c9ccc0f992c4eccf680ccd1407482044bb78c41dfc1d39c3319d94a5b8551f9`](https://explorer-test.qday.info/tx/0x0c9ccc0f992c4eccf680ccd1407482044bb78c41dfc1d39c3319d94a5b8551f9)
 
 The contracts were redeployed with `evm_version = "paris"`, and the transactions above are against the current addresses (Registry `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746`, Escrow `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De`, Vault `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820`).
 
@@ -442,6 +493,54 @@ The contracts were redeployed with `evm_version = "paris"`, and the transactions
 [21:08:00] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
 [21:08:00] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.275 >= 0.25 tUSD8). Skipping deposit.
 [21:08:00] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+```
+
+</details>
+
+<details>
+<summary>First 40 lines of <code>docs/demo-output/guardrails-run.txt</code> (<code>pnpm demo:guardrails</code>)</summary>
+
+```text
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 DEMO: VAULT GUARDRAILS & KILL-SWITCH
+────────────────────────────────────────────────────────────
+ Chain:           QDay Aevum Testnet (ID 44005)
+ Registry:        0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:          0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:           0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ Per-Task Cap:    0.3 tUSD8 (vs 0.5 oversize bounty)
+ Legit Budget:    0.25 tUSD8 (bid ~0.225 tUSD8)
+ Daily-Limit Test:0.02 tUSD8 cap (2 x 0.015 tUSD8)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[13:24:59] [GUARDRAILS] =================================================================
+[13:24:59] [GUARDRAILS] PHASE 1: ENSURE WORKER V8ID, VAULT FUNDS & SESSION (0.30 CAP)
+[13:24:59] [GUARDRAILS] =================================================================
+[13:24:59] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[13:24:59] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[13:25:01] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 85)
+[13:25:01] [REPUTATION] Score: 85 → 85 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          85 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                NORMAL (On-Time Settlement)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[13:25:01] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[13:25:01] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[13:25:02] [ORCHESTRATOR] Current Vault Balance:  0.25 tUSD8
+[13:25:02] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.475 tUSD8
+[13:25:02] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[13:25:02] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.25 >= 0.25 tUSD8). Skipping deposit.
+[13:25:02] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ORCHESTRATOR SESSION ACTIVE
+────────────────────────────────────────────────────────────
+ Session Key:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Vault Owner:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
 ```
 
 </details>
@@ -629,19 +728,37 @@ pnpm build:web
 
 ## 12. Testing
 
-Run the Foundry unit test suite from `contracts/`:
+Run the full Foundry test suite from `contracts/`:
 
 ```bash
 cd contracts && forge test -vv
 ```
 
-Verified suite result (`contracts/test/Vouch8.t.sol` — 3 passed, 0 failed, 0 skipped):
+Verified suite result (**14 tests passed, 0 failed, 0 skipped** across 2 test suites: `3` in [`Vouch8.t.sol`](./contracts/test/Vouch8.t.sol) + `11` in [`Vouch8Security.t.sol`](./contracts/test/Vouch8Security.t.sol)):
 
-| Test | What It Verifies |
+**Coverage summary by area:**
+- **Escrow lifecycle & authorization:** Reverts unauthorized `awardBid`, double `awardBid`, `submitBid` after award, non-winner `settleTask`, late `settleTask`, early/on-deadline `claimTimeoutRefund`, and duplicate `claimTimeoutRefund` (exact single `lockedAmount` refund).
+- **Worker gating:** Rejects workers below `minReputation` and unregistered addresses (`Failed ERC-8004 check`).
+- **Session limits, expiry, revocation & 24h reset:** Tests exact `maxPerTask` pass vs. `+1 wei` revert, cumulative `dailyLimit` pass vs. `+1 wei` revert, rolling 24h window reset after `1 days`, `revokeSession` blocking both `awardBid` and `postTask`, and expired session behavior (`postTask` vs. `awardBid`).
+- **Vault custody & access control:** Reverts over-balance `withdraw` and non-escrow calls to `spendForEscrow` / `creditRefund`.
+- **Registry reputation math & access control:** Verifies `+15` / `-30` updates, clamping at `0` floor and `1000` ceiling, and `Only Vouch8Escrow` on `recordSLAOutcome`.
+
+| Suite & Test | What It Verifies |
 | :--- | :--- |
-| `testReverseAuctionAndOnTimeSettlement` | Competing worker bids (`600_000` vs `450_000`), vault debit on `awardBid` (`10_000_000 -> 9_550_000`), payout to `workerB` (`450_000`) on `settleTask`, and reputation increase (`100 -> 115`). |
-| `testTimeoutRefundAndReputationSlash` | `vm.warp` past SLA `deadline`, permissionless `claimTimeoutRefund` restoring 100% of `vault.balances(user)` (`10_000_000`), and slashing `workerA` reputation (`100 -> 70`). |
-| `testSessionCapAndRevocationGuardrails` | Reverts `awardBid` with `"Exceeds per-task cap"` when bid (`1_500_000`) exceeds `maxPerTask` (`1_000_000`), and reverts with `"Session revoked"` after `vault.revokeSession(orchestratorKey)`. |
+| `Vouch8Test::testReverseAuctionAndOnTimeSettlement` | Competing bids (`600_000` vs `450_000`), vault debit, worker payout on `settleTask`, and `+15` rep (`100 -> 115`). |
+| `Vouch8Test::testTimeoutRefundAndReputationSlash` | Warping past deadline triggers `claimTimeoutRefund`, 100% vault refund, and `-30` rep (`100 -> 70`). |
+| `Vouch8Test::testSessionCapAndRevocationGuardrails` | Reverts `awardBid` over `maxPerTask` (`Exceeds per-task cap`) and after `revokeSession` (`Session revoked`). |
+| `Vouch8SecurityTest::testAwardBidRevertsForUnauthorizedCaller` | Rejects `awardBid` from third-party addresses (`Not authorized`). |
+| `Vouch8SecurityTest::testDoubleAwardAndBidAfterAwardRevert` | Rejects second `awardBid` and late `submitBid` once task leaves `Open` (`Task not open`). |
+| `Vouch8SecurityTest::testSettleTaskRevertsForNonWinnerAndAfterDeadline` | Rejects non-winner settlement (`Only winning worker`) and settlement after `deadline` (`SLA deadline missed`). |
+| `Vouch8SecurityTest::testClaimTimeoutRefundTimingAndNoDoubleRefund` | Rejects `claimTimeoutRefund` before/at deadline, refunds exact `lockedAmount` once after deadline, and rejects second claim (`Task not awarded`). |
+| `Vouch8SecurityTest::testMinReputationAndRegistrationGating` | Rejects workers below `minReputation` and unregistered addresses (`Failed ERC-8004 check`). |
+| `Vouch8SecurityTest::testExpiredSessionBehaviorOnPostAndAward` | Documents that `postTask` accepts an expired session while `awardBid` reverts (`Session expired`). |
+| `Vouch8SecurityTest::testRevokedSessionBlocksPostTaskAndAwardBid` | Verifies `revokeSession` blocks `awardBid` on open tasks (`Session revoked`) and new `postTask` calls (`Unauthorized orchestrator session`). |
+| `Vouch8SecurityTest::testPerTaskCapBoundaryExactPassAndPlusOneWeiReverts` | Passes at exact `maxPerTask` (`1_000_000`) and reverts at `maxPerTask + 1` (`Exceeds per-task cap`). |
+| `Vouch8SecurityTest::testDailyLimitBoundaryAndResetAfterOneDay` | Passes up to exact `dailyLimit`, reverts on `+1 wei` (`Exceeds 24h daily limit`), and resets after `1 days`. |
+| `Vouch8SecurityTest::testVaultWithdrawLimitAndEscrowOnlyGuards` | Reverts over-balance `withdraw` and direct non-escrow calls to `spendForEscrow` / `creditRefund`. |
+| `Vouch8SecurityTest::testRegistryReputationMathFloorCeilingAndAccessControl` | Reverts non-escrow `recordSLAOutcome` and verifies `0` floor and `1000` ceiling bounds. |
 
 ---
 
@@ -660,6 +777,7 @@ Based strictly on the contract source (`contracts/src/*.sol`):
 - **Hash-only proof of delivery:** `Vouch8Escrow.settleTask` only verifies `msg.sender == winningWorker`, `block.timestamp <= deadline`, and `resultHash != bytes32(0)`. Output quality or off-chain spec adherence is not verified on-chain.
 - **Orchestrator-chosen awards:** `awardBid(taskId, worker)` allows `orchestratorKey` or `vaultOwner` to award any bidder with `bidAmount <= maxBudget`; the contract does not force selecting the lowest numerical bid.
 - **Session key overwrite on reuse:** `Vouch8Vault.sessions` is keyed only by `agentKey`. Calling `grantSession(agentKey, ...)` for an existing key overwrites its policy and resets `spentInWindow = 0`. Always generate a fresh `agentKey` per session.
+- **Expired sessions can still call `postTask`:** Confirmed in `Vouch8SecurityTest::testExpiredSessionBehaviorOnPostAndAward`: `Vouch8Escrow.postTask` checks only `owner != address(0) && !revoked` in `vault.sessions(msg.sender)` and does not check `expiresAt`. Funds remain protected because `awardBid` (`Vouch8Vault.spendForEscrow`) reverts with `"Session expired"`, though an expired key can still emit `Open` tasks on `Vouch8Escrow`.
 - **Unvalidated initial identity (100 baseline):** `registerAgent` is permissionless and initializes `reputationScore = 100`. Tasks with `minReputation <= 100` accept newly created Sybil addresses.
 - **Owner-updatable escrow pointer:** `Vouch8ERC8004Registry.setEscrowContract` remains `onlyOwner`, allowing the registry deployer to redirect reputation write permissions (`recordSLAOutcome`).
 - **Additional contract behaviors:** `Vouch8Escrow` has no `cancelTask` method for un-awarded `Open` tasks (no funds are locked until `awardBid`); `claimTimeoutRefund` credits `Vouch8Vault.balances[vaultOwner]` rather than pushing to the owner EOA; and `V8ID` uses standard `ERC721URIStorage` without overriding `_update` to block token transfers (though `profiles[msg.sender]` stays bound to the registering address).
@@ -671,6 +789,29 @@ Based strictly on the contract source (`contracts/src/*.sol`):
 - Bonded stake or external attestation requirements before an agent can bid above baseline reputation `100`.
 - Explicit soulbound transfer block (`_update` revert) on `V8ID` and multisig + timelock (or immutable) governance for `setEscrowContract`.
 - Independent smart contract security audit prior to any mainnet deployment.
+
+---
+
+## Real-World Utility and Business Model
+
+- **Target users:** Agent-framework builders integrating paid external tool/sub-agent execution, and teams running autonomous agent fleets that delegate micro-tasks across third-party workers.
+- **Workflow fit:** Teams deposit a bounded principal once into `Vouch8Vault`, assign narrow per-task and 24-hour session keys to orchestrator agents instead of treasury private keys, gate reverse auctions by `V8ID` identity and `minReputation`, and rely on `Vouch8Escrow` for automatic 100% refunds on SLA timeouts.
+- **Business model (planned — NOT implemented):** The deployed contracts charge **`0%` protocol fee** today (`settleTask` transfers 100% of `lockedAmount` to `payoutWallet`). A planned monetization path is a small configurable protocol fee on settled tasks (collected only upon successful `settleTask`, zero fee on refunds), explicitly **NOT implemented** in the current contracts.
+- **Path to mainnet:** Formal smart contract audit, ElizaOS & LangChain integration plugins so frameworks adopt `Vouch8Client` natively, dispute/challenge verification before payout, and portable cross-framework reputation indexing.
+
+---
+
+## Judging Criteria Map
+
+| Criterion | Evidence in Repository |
+| :--- | :--- |
+| **User experience and presentation** | [`web/src/components/LandingPage.tsx`](./web/src/components/LandingPage.tsx), [`web/src/App.tsx`](./web/src/App.tsx) (GSAP simulator, auto-add QDay Aevum network, wallet-scoped execution pipeline, light/dark toggle) |
+| **Demo clarity** | [Section 8 (Demos)](#8-demos), [Live Demo Evidence](#live-demo-evidence-qday-aevum), [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md), `pnpm demo`, `pnpm demo:fail`, `pnpm demo:guardrails` |
+| **Documentation** | [`README.md`](./README.md) (architecture diagrams, contract specs, SDK reference, honest limitations) and [`docs/demo-output/`](./docs/demo-output) |
+| **Innovation** | [Section 2 (Confirmation of Payee framing)](#2-how-vouch8-solves-it), [How Vouch8 Uses Platform Primitives](#how-vouch8-uses-platform-primitives), reverse-auction SLA escrow + automated timeout slashing |
+| **Technical quality** | [`contracts/src/`](./contracts/src), [`contracts/test/Vouch8Security.t.sol`](./contracts/test/Vouch8Security.t.sol) (14 passing Foundry tests under `evm_version = "paris"`), [`packages/sdk/`](./packages/sdk), [`packages/worker-bot/`](./packages/worker-bot) |
+| **Real-world utility** | [Real-World Utility and Business Model](#real-world-utility-and-business-model), [`packages/worker-bot/src/executor.ts`](./packages/worker-bot/src/executor.ts) (pluggable AI/deterministic task execution) |
+| **Safety and trust** | [`contracts/src/Vouch8Vault.sol`](./contracts/src/Vouch8Vault.sol) (`maxPerTask`, 24h `dailyLimit`, `revokeSession`), [`packages/worker-bot/src/guardrails-demo.ts`](./packages/worker-bot/src/guardrails-demo.ts), [Section 13 (Security Notes)](#13-security-notes--known-limitations) |
 
 ---
 
@@ -699,7 +840,9 @@ vouch8/
 │   │   ├── Vouch8ERC8004Registry.sol
 │   │   ├── Vouch8Escrow.sol
 │   │   └── Vouch8Vault.sol
-│   └── test/Vouch8.t.sol            # Foundry unit tests
+│   └── test/
+│       ├── Vouch8.t.sol             # Core Foundry lifecycle & guardrail tests (3 tests)
+│       └── Vouch8Security.t.sol     # Authorization, boundary & math tests (11 tests)
 ├── docs/
 │   └── demo-output/                 # Captured QDay Aevum demo logs & verified tx table
 ├── packages/
@@ -707,7 +850,7 @@ vouch8/
 │   │   └── src/{abis,client,index}.ts
 │   └── worker-bot/                  # @vouch8/worker-bot (autonomous A2A agent & demos)
 │       ├── .env.example
-│       └── src/{config,demo,executor,index,logger,orchestrator,retry,worker}.ts
+│       └── src/{config,demo,executor,guardrails-demo,index,logger,orchestrator,retry,worker}.ts
 ├── web/                             # React + Vite dashboard
 │   ├── .env.example
 │   ├── public/                      # favicon.svg, logo.png, og-image.png, manifest
@@ -716,7 +859,7 @@ vouch8/
 │       ├── components/{LandingPage,Vouch8Logo}.tsx
 │       ├── lib/vouch8.ts            # QDay Aevum chain & EIP-3085 auto-add helper
 │       └── main.tsx
-├── package.json                     # Workspace scripts (demo, demo:fail, worker, orchestrator, build:sdk, build:web)
+├── package.json                     # Workspace scripts (demo, demo:fail, demo:guardrails, worker, orchestrator, build:sdk, build:web)
 ├── pnpm-workspace.yaml
 └── LICENSE
 ```

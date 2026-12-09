@@ -12,6 +12,7 @@
     "orchestrator": "tsx src/orchestrator.ts",
     "demo": "tsx src/demo.ts",
     "demo:fail": "tsx src/demo.ts --fail",
+    "demo:guardrails": "tsx src/guardrails-demo.ts",
     "build": "tsc"
   },
   "dependencies": {

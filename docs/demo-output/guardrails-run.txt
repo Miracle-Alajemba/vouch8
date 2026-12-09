@@ -1,0 +1,119 @@
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 DEMO: VAULT GUARDRAILS & KILL-SWITCH
+────────────────────────────────────────────────────────────
+ Chain:           QDay Aevum Testnet (ID 44005)
+ Registry:        0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:          0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:           0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ Per-Task Cap:    0.3 tUSD8 (vs 0.5 oversize bounty)
+ Legit Budget:    0.25 tUSD8 (bid ~0.225 tUSD8)
+ Daily-Limit Test:0.02 tUSD8 cap (2 x 0.015 tUSD8)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[13:24:59] [GUARDRAILS] =================================================================
+[13:24:59] [GUARDRAILS] PHASE 1: ENSURE WORKER V8ID, VAULT FUNDS & SESSION (0.30 CAP)
+[13:24:59] [GUARDRAILS] =================================================================
+[13:24:59] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[13:24:59] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[13:25:01] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 85)
+[13:25:01] [REPUTATION] Score: 85 → 85 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          85 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                NORMAL (On-Time Settlement)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[13:25:01] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[13:25:01] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[13:25:02] [ORCHESTRATOR] Current Vault Balance:  0.25 tUSD8
+[13:25:02] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.475 tUSD8
+[13:25:02] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[13:25:02] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.25 >= 0.25 tUSD8). Skipping deposit.
+[13:25:02] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ORCHESTRATOR SESSION ACTIVE
+────────────────────────────────────────────────────────────
+ Session Key:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Vault Owner:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Per-Task Cap:   $0.3 tUSD8
+ Daily Budget:   $5 tUSD8
+ Spent Today:    $0.225 tUSD8
+ Expires:        in 1252 mins
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[13:25:03] [GUARDRAILS] 
+[13:25:03] [GUARDRAILS] =================================================================
+[13:25:03] [GUARDRAILS] PHASE 2: PER-TASK CAP GUARDRAIL (0.45 BID > 0.30 MAX/TASK)
+[13:25:03] [GUARDRAILS] =================================================================
+[13:25:11] [TASK POSTED] Task #6 open for reverse auction!
+       ↳ Max Budget: 0.5 tUSD8
+       ↳ SLA Duration: 60s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x16eda3a9ea609fb8ded847340c3f508c7dcc850615750f78f59406ae54b56cd1
+[13:25:19] [BID] Task #6 ← Submitted bid of 0.45 tUSD8 (https://explorer-test.qday.info/tx/0xdbaf5820b0a120000ba29abba10592d7a19773620530a0151b1f37fcf18ed49d)
+[13:25:21] [WARN] BLOCKED: exceeds per-task cap (0.3)
+[13:25:21] [GUARDRAILS]        ↳ Attempted:       0.45 tUSD8 (allowed maxPerTask: 0.3 tUSD8)
+[13:25:21] [GUARDRAILS]        ↳ Decoded revert:  Exceeds per-task cap
+[13:25:21] [GUARDRAILS]        ↳ Vault balance:   0.25 tUSD8 (unchanged)
+[13:25:21] [GUARDRAILS] 
+[13:25:21] [GUARDRAILS] Posting compliant bounty (0.25 budget / 0.225 bid <= 0.30 cap)...
+[13:25:21] [ORCHESTRATOR] Posting new bounty on Vouch8Escrow:
+[13:25:21] [ORCHESTRATOR] Spec Payload:   guardrails-compliant-task
+[13:25:21] [ORCHESTRATOR] Max Budget:     0.25 tUSD8
+[13:25:21] [ORCHESTRATOR] SLA Duration:   45 seconds
+[13:25:21] [ORCHESTRATOR] Min Reputation: 0
+[13:25:23] [ORCHESTRATOR] Task posting tx submitted, waiting for confirmation...
+[13:25:28] [TASK POSTED] Task #7 open for reverse auction!
+       ↳ Max Budget: 0.25 tUSD8
+       ↳ SLA Duration: 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x2f8442408978473a63cddb0c52468be08a9073345562f502a32d165b99322a3e
+[13:25:32] [BID] Task #7 ← Submitted bid of 0.225 tUSD8 (https://explorer-test.qday.info/tx/0x5bc779a35bab006ae343b82d280e92bf4a3613e69870ace0541efcb55f6baf67)
+[13:25:32] [ORCHESTRATOR] Awarding Task #7 to worker 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf...
+[13:25:39] [AWARDED] Task #7 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 39s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x6c1bd1819d3a9ac6bbbd1fcc4585dd7fe2dfee8568ba0aaafee83c6616360c52
+[13:25:47] [SETTLED] Task #7 completed on-time!
+       ↳ Payout: 0.225 tUSD8
+       ↳ Result Hash: 0x57b7b5c034a8ccd4c269b0a8edc57f1ca63a6c9361ec83aa1de147a2322fb2b0
+       ↳ Tx: https://explorer-test.qday.info/tx/0xa9af9b3e707266f027dca34d927997ceb048635f325cba881961d032198a612d
+[13:25:47] [GUARDRAILS] 
+[13:25:47] [GUARDRAILS] =================================================================
+[13:25:47] [GUARDRAILS] PHASE 3: ROLLING 24H DAILY LIMIT GUARDRAIL (0.02 CAP)
+[13:25:47] [GUARDRAILS] =================================================================
+[13:25:54] [SUCCESS] Temporary session granted: maxPerTask = 0.02, dailyLimit = 0.02
+       ↳ Tx: https://explorer-test.qday.info/tx/0x0763f37e07fd5d8ff99b7cfffd3b57c708fcce3b36b5080b120ffadedbda90b6
+[13:26:12] [AWARDED] Task #8 awarded! Locked: 0.015 tUSD8 · SLA Deadline in 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x5555d5e8f5da3ec7efe393a9cb66b32eae4f130a963a6472163104ad80074d13
+[13:26:16] [GUARDRAILS] Checking daily-limit check (vault remaining 0.01 tUSD8; dailyLimit checked before balance in Vouch8Vault.spendForEscrow)...
+[13:26:27] [WARN] BLOCKED: daily limit reached
+[13:26:27] [GUARDRAILS]        ↳ Attempted:       0.015 tUSD8 (spent 0.015 + 0.015 > 0.02 dailyLimit)
+[13:26:27] [GUARDRAILS]        ↳ Decoded revert:  Exceeds 24h daily limit
+[13:26:27] [GUARDRAILS]        ↳ Vault balance:   0.01 tUSD8 (unchanged)
+[13:26:27] [GUARDRAILS] 
+[13:26:27] [GUARDRAILS] =================================================================
+[13:26:27] [GUARDRAILS] PHASE 4: EMERGENCY KILL-SWITCH (revokeSession)
+[13:26:27] [GUARDRAILS] =================================================================
+[13:26:33] [SUCCESS] Kill-switch triggered: revoked session 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+       ↳ Tx: https://explorer-test.qday.info/tx/0x0c9ccc0f992c4eccf680ccd1407482044bb78c41dfc1d39c3319d94a5b8551f9
+[13:26:35] [WARN] BLOCKED: session revoked
+[13:26:35] [GUARDRAILS]        ↳ Attempted:       0.25 tUSD8 bounty post after revokeSession
+[13:26:35] [GUARDRAILS]        ↳ Decoded revert:  Unauthorized orchestrator session
+[13:26:35] [GUARDRAILS]        ↳ Vault balance:   0.01 tUSD8 (unchanged)
+[13:26:35] [GUARDRAILS] 
+[13:26:35] [GUARDRAILS] =================================================================
+[13:26:35] [GUARDRAILS] PHASE 5: RE-GRANT FRESH SESSION FOR SUBSEQUENT DEMOS
+[13:26:35] [GUARDRAILS] =================================================================
+[13:26:38] [SUCCESS] Restored active 24h session (0.30 max/task, 5.0 daily)
+       ↳ Tx: https://explorer-test.qday.info/tx/0x567af0f15c5fd89add9fe6264d313ebe560ffafe4102adf8adcdee9d354a946f
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ GUARDRAILS PROTECTION SUMMARY
+────────────────────────────────────────────────────────────
+ Blocked Checks Run:       3 (3/3 kept vault balance unchanged)
+ Oversize Bid Blocked:     0.45 tUSD8 (cap 0.3) -> Exceeds per-task cap
+ Daily Limit Blocked:      0.015 tUSD8 (cap 0.02) -> Exceeds 24h daily limit
+ Post-Revoke Blocked:      0.25 tUSD8 -> Unauthorized orchestrator session
+ Total Blocked Spend:      0.715 tUSD8 (0.00 tUSD8 leaked)
+ Vault Start -> End:       0.25 -> 0.01 tUSD8 (legit awards only: 0.24 tUSD8)
+ Kill-Switch Revoke Tx:    https://explorer-test.qday.info/tx/0x0c9ccc0f992c4eccf680ccd1407482044bb78c41dfc1d39c3319d94a5b8551f9
+ Restored Session Tx:      https://explorer-test.qday.info/tx/0x567af0f15c5fd89add9fe6264d313ebe560ffafe4102adf8adcdee9d354a946f
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
