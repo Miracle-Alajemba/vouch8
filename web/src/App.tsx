@@ -3,6 +3,7 @@ import {
   useAccount,
   useConnect,
   useDisconnect,
+  usePublicClient,
   useReadContract,
   useWriteContract,
   useSwitchChain,
@@ -69,6 +70,7 @@ export default function App() {
 
   // Wagmi Hooks
   const { address, isConnected, chainId, connector } = useAccount();
+  const publicClient = usePublicClient({ chainId: qdayAevum.id });
   const { connectAsync } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChainAsync } = useSwitchChain();
@@ -296,14 +298,104 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isConnected, address, walletTusd8, vaultBal, refetchWallet, refetchVault, refetchGasBalance]);
 
-  // Stepper state
-  const isStage1Complete = (vaultBal ?? 0n) > 0n;
+  const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowSeconds(Math.floor(Date.now() / 1000));
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const [walletEscrowHistory, setWalletEscrowHistory] = useState<{
+    address: string | null;
+    hasVaultTask: boolean;
+    hasSettledTask: boolean;
+  }>({ address: null, hasVaultTask: false, hasSettledTask: false });
+
+  useEffect(() => {
+    if (!address || !publicClient) return;
+    let cancelled = false;
+    const addrLower = address.toLowerCase();
+
+    (async () => {
+      try {
+        const nextId = await publicClient.readContract({
+          address: VOUCH8_ADDRESSES.escrow,
+          abi: ESCROW_ABI,
+          functionName: "nextTaskId",
+        });
+        const totalTasks = nextId > 1n ? Number(nextId - 1n) : 0;
+        const maxScan = Math.min(totalTasks, 50);
+        let hasVaultTask = false;
+        let hasSettledTask = false;
+
+        if (maxScan > 0) {
+          const startId = totalTasks - maxScan + 1;
+          const tasks = await Promise.all(
+            Array.from({ length: maxScan }, (_, idx) =>
+              publicClient.readContract({
+                address: VOUCH8_ADDRESSES.escrow,
+                abi: ESCROW_ABI,
+                functionName: "tasks",
+                args: [BigInt(startId + idx)],
+              })
+            )
+          );
+          for (const t of tasks) {
+            const isVaultOwner = t[2].toLowerCase() === addrLower;
+            const isParticipant =
+              isVaultOwner ||
+              t[1].toLowerCase() === addrLower ||
+              t[7].toLowerCase() === addrLower;
+            if (isVaultOwner && t[8] > 0n) hasVaultTask = true;
+            if (isParticipant && t[11] === 2) hasSettledTask = true;
+          }
+        }
+
+        if (!cancelled) {
+          setWalletEscrowHistory({ address: addrLower, hasVaultTask, hasSettledTask });
+        }
+      } catch {
+        // Keep existing state if RPC read fails transiently
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [address, publicClient, vaultBal, inspectedTask]);
+
+  const isWalletHistoryCurrent =
+    !!address && walletEscrowHistory.address === address.toLowerCase();
+
+  // Stepper state (strictly scoped to the connected wallet)
+  const isStage1Complete =
+    !!isConnected &&
+    !!address &&
+    ((vaultBal ?? 0n) > 0n ||
+      (isWalletHistoryCurrent && walletEscrowHistory.hasVaultTask));
   const isStage2Complete =
+    !!isConnected &&
+    !!address &&
     !!sessionPolicy &&
     sessionPolicy[0] !== "0x0000000000000000000000000000000000000000" &&
-    !sessionPolicy[6];
-  const isStage3Complete = !!profile && profile[6] === true;
-  const isStage4Complete = inspectedTask ? inspectedTask[11] === 2 : false;
+    !sessionPolicy[6] &&
+    Number(sessionPolicy[5]) > nowSeconds;
+  const isStage3Complete =
+    !!isConnected && !!address && !!profile && profile[6] === true && profile[0] > 0n;
+  const isStage4Complete =
+    !!isConnected &&
+    !!address &&
+    ((!!profile && profile[6] === true && profile[3] > 0n) ||
+      (isWalletHistoryCurrent && walletEscrowHistory.hasSettledTask));
+
+  const pipelineStages = [
+    { num: "1", title: "1. Fund Vault", subtitle: "Deposit tUSD8 principal", completed: isStage1Complete },
+    { num: "2", title: "2. Scope Session", subtitle: "Delegate spend caps", completed: isStage2Complete },
+    { num: "3", title: "3. Mint ERC-8004", subtitle: "Agent Identity NFT", completed: isStage3Complete },
+    { num: "4", title: "4. SLA Settlement", subtitle: "Reverse auction & payout", completed: isStage4Complete },
+  ];
+  const firstIncompleteStageIdx = pipelineStages.findIndex((stage) => !stage.completed);
 
   // Handlers
   const handleDeposit = async () => {
@@ -893,97 +985,56 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Stage 1 */}
-              <div
-                className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-                  isStage1Complete
-                    ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
-                    : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
-                }`}
-              >
-                <div
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-                    isStage1Complete
-                      ? "bg-emerald-600 text-white"
-                      : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                  }`}
-                >
-                  {isStage1Complete ? "✓" : "1"}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">1. Fund Vault</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Deposit tUSD8 principal</p>
-                </div>
-              </div>
+              {pipelineStages.map((stage, idx) => {
+                const status = stage.completed
+                  ? "completed"
+                  : idx === firstIncompleteStageIdx
+                  ? "active"
+                  : "pending";
 
-              {/* Stage 2 */}
-              <div
-                className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-                  isStage2Complete
-                    ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
-                    : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
-                }`}
-              >
-                <div
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-                    isStage2Complete
-                      ? "bg-emerald-600 text-white"
-                      : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                  }`}
-                >
-                  {isStage2Complete ? "✓" : "2"}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">2. Scope Session</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Delegate spend caps</p>
-                </div>
-              </div>
-
-              {/* Stage 3 */}
-              <div
-                className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-                  isStage3Complete
-                    ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
-                    : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
-                }`}
-              >
-                <div
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-                    isStage3Complete
-                      ? "bg-emerald-600 text-white"
-                      : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                  }`}
-                >
-                  {isStage3Complete ? "✓" : "3"}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">3. Mint ERC-8004</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Agent Identity NFT</p>
-                </div>
-              </div>
-
-              {/* Stage 4 */}
-              <div
-                className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-                  isStage4Complete
-                    ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
-                    : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
-                }`}
-              >
-                <div
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-                    isStage4Complete
-                      ? "bg-emerald-600 text-white"
-                      : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                  }`}
-                >
-                  {isStage4Complete ? "✓" : "4"}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold">4. SLA Settlement</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Reverse auction & payout</p>
-                </div>
-              </div>
+                return (
+                  <div
+                    key={stage.num}
+                    data-stage-status={status}
+                    className={`flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors ${
+                      status === "completed"
+                        ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
+                        : status === "active"
+                        ? "border-emerald-400 bg-white text-gray-900 ring-1 ring-emerald-500/25 dark:border-emerald-500/60 dark:bg-[#111827] dark:text-gray-100"
+                        : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                          status === "completed"
+                            ? "bg-emerald-600 text-white"
+                            : status === "active"
+                            ? "bg-emerald-600/15 text-emerald-700 ring-1 ring-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-300"
+                            : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                        }`}
+                      >
+                        {status === "completed" ? "✓" : stage.num}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold">{stage.title}</p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400">{stage.subtitle}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+                        status === "completed"
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : status === "active"
+                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      }`}
+                    >
+                      {status === "completed" ? "Done" : status === "active" ? "Active" : "Pending"}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
 
