@@ -13,7 +13,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5%2F6%2F7-3178C6.svg)](./packages/sdk)
 [![Network](https://img.shields.io/badge/QDay%20Aevum-44005-059669.svg)](https://explorer-test.qday.info)
 
-| [Deployed Contracts](#6-deployed-contracts) | [TypeScript SDK](#9-sdk-usage)
+[Live App](https://vouch8.vercel.app) | [Deployed Contracts](#6-deployed-contracts) | [TypeScript SDK](#9-sdk-usage) | [Demo Evidence](#live-demo-evidence-qday-aevum)
 
 **Why it matters (QDay Aevum Builder Challenge — Confirmation of Payee):**
 - **Verify the counterparty before funds lock:** Workers must hold an active ERC-8004 `V8ID` identity NFT and clear the task's on-chain `minReputation` floor inside `Vouch8Escrow.submitBid`.
@@ -236,7 +236,7 @@ pnpm build:sdk
 cp packages/worker-bot/.env.example packages/worker-bot/.env
 ```
 
-Set `WORKER_PRIVATE_KEY` (funded with `tQDAY` and `tUSD8`) and optionally `ORCHESTRATOR_PRIVATE_KEY` (defaults to `WORKER_PRIVATE_KEY` if omitted).
+Use two separate funded wallets (one worker, one orchestrator). This is the tested configuration. Set `ORCHESTRATOR_PRIVATE_KEY` (needs `tUSD8`, about `0.5`, and `tQDAY`) and `WORKER_PRIVATE_KEY` (needs `tQDAY` only).
 
 **Web (`web/.env.local`):**
 
@@ -271,6 +271,8 @@ pnpm demo
 ```
 
 If your vault already holds `>= DEMO_BOUNTY_BUDGET` (`0.25 tUSD8` default), `OrchestratorAgent.init()` skips the deposit; otherwise it deposits only what is missing (using `DEMO_DEPOSIT = 0.5 tUSD8` on an empty vault, never exceeding wallet balance, and exiting with the exact shortfall if funds are insufficient) and grants or reuses a 24-hour session (`DEMO_MAX_PER_TASK = 0.30 tUSD8`, `DEMO_DAILY_LIMIT = 1.0 tUSD8`) before running the bounty lifecycle.
+
+> **Testnet funds:** The live dashboard and demos need testnet `tUSD8` and `tQDAY`. For anyone without testnet tokens, the full end-to-end loop is verifiable directly through [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md) and the linked QDay Aevum block explorer transactions.
 
 ---
 
@@ -574,11 +576,11 @@ const orchestrator = new Vouch8Client({}, orchestratorWallet, rpcUrl);
 const worker = new Vouch8Client({}, workerWallet, rpcUrl);
 
 async function main() {
-  // Prerequisite: orchestrator has an active Vouch8Vault session and worker holds a V8ID.
+  // The orchestrator session must allow maxPerTask >= the bid (and worker must hold a V8ID).
   const specHash = Vouch8Client.hashSpec("https://rpc-test.qday.info");
   const postTx = await orchestrator.postTask(
     specHash,
-    Vouch8Client.parseTUSD8("0.50"),
+    Vouch8Client.parseTUSD8("0.25"),
     60n,
     100n
   );
@@ -586,7 +588,7 @@ async function main() {
 
   const taskId = (await orchestrator.getNextTaskId()) - 1n;
 
-  const bidTx = await worker.submitBid(taskId, Vouch8Client.parseTUSD8("0.40"));
+  const bidTx = await worker.submitBid(taskId, Vouch8Client.parseTUSD8("0.20"));
   await worker.waitForTransactionReceipt(bidTx);
 
   const awardTx = await orchestrator.awardBid(taskId, workerWallet.account.address);
@@ -644,8 +646,8 @@ Run the continuous polling worker (`pnpm worker`) or orchestrator bounty poster 
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `WORKER_PRIVATE_KEY` | Yes | None | Hex private key of the worker EOA (needs `tQDAY` for gas). |
-| `ORCHESTRATOR_PRIVATE_KEY` | No | `WORKER_PRIVATE_KEY` | Optional separate key used by `OrchestratorAgent` in `demo` / `orchestrator`. |
+| `WORKER_PRIVATE_KEY` | Yes | None | Hex private key of the worker EOA (needs `tQDAY` only for gas). |
+| `ORCHESTRATOR_PRIVATE_KEY` | Required for demos | None | Separate funded orchestrator key for `demo` / `demo:fail` / `demo:guardrails` / `orchestrator` (needs about `0.5` `tUSD8` and `tQDAY`; use two separate funded wallets — this is the tested configuration). |
 | `RPC_URL` | No | `https://rpc-test.qday.info` | QDay Aevum JSON-RPC endpoint. |
 | `MIN_PRICE` | No | `0.10` | Minimum `tUSD8` bid floor; tasks with `maxBudget < MIN_PRICE` are skipped. |
 | `UNDERCUT_PERCENT` | No | `10` | Discount below `maxBudget` used to compute bids. |
@@ -874,4 +876,7 @@ vouch8/
 ### License
 
 Released under the [MIT License](./LICENSE).
+
+### Author
+**Miracle Alajemba** | [GitHub](https://github.com/Miracle-Alajemba) | [X](https://x.com/miraclealajemba) | [LinkedIn](https://linkedin.com/in/miracle-alajemba)
 
