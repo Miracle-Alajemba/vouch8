@@ -612,9 +612,8 @@ export default function App() {
 
   return (
     <div
-      className={`${
-        theme === "dark" ? "dark" : ""
-      } min-h-screen bg-[#FAFAFA] text-gray-900 transition-colors duration-150 dark:bg-[#0B0F17] dark:text-gray-100`}
+      className={`${theme === "dark" ? "dark" : ""
+        } min-h-screen bg-[#FAFAFA] text-gray-900 transition-colors duration-150 dark:bg-[#0B0F17] dark:text-gray-100`}
     >
       {/* ============================================================== */}
       {/* ======================= SHARED TOP NAVBAR ==================== */}
@@ -974,30 +973,28 @@ export default function App() {
                 const status = stage.completed
                   ? "completed"
                   : idx === firstIncompleteStageIdx
-                  ? "active"
-                  : "pending";
+                    ? "active"
+                    : "pending";
 
                 return (
                   <div
                     key={stage.num}
                     data-stage-status={status}
-                    className={`flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors ${
-                      status === "completed"
+                    className={`flex items-center justify-between gap-2 rounded-lg border p-3 transition-colors ${status === "completed"
                         ? "border-emerald-200 bg-emerald-50/50 text-gray-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-gray-100"
                         : status === "active"
-                        ? "border-emerald-400 bg-white text-gray-900 ring-1 ring-emerald-500/25 dark:border-emerald-500/60 dark:bg-[#111827] dark:text-gray-100"
-                        : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
-                    }`}
+                          ? "border-emerald-400 bg-white text-gray-900 ring-1 ring-emerald-500/25 dark:border-emerald-500/60 dark:bg-[#111827] dark:text-gray-100"
+                          : "border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                          status === "completed"
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${status === "completed"
                             ? "bg-emerald-600 text-white"
                             : status === "active"
-                            ? "bg-emerald-600/15 text-emerald-700 ring-1 ring-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-300"
-                            : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                        }`}
+                              ? "bg-emerald-600/15 text-emerald-700 ring-1 ring-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-300"
+                              : "bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                          }`}
                       >
                         {status === "completed" ? "✓" : stage.num}
                       </div>
@@ -1007,13 +1004,12 @@ export default function App() {
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
-                        status === "completed"
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${status === "completed"
                           ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                           : status === "active"
-                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
-                      }`}
+                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300"
+                            : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                        }`}
                     >
                       {status === "completed" ? "Done" : status === "active" ? "Active" : "Pending"}
                     </span>
@@ -1077,21 +1073,19 @@ export default function App() {
                   <div className="flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-medium dark:border-gray-800 dark:bg-gray-900">
                     <button
                       onClick={() => setActiveTreasuryTab("deposit")}
-                      className={`rounded-md px-3 py-1 transition ${
-                        activeTreasuryTab === "deposit"
+                      className={`rounded-md px-3 py-1 transition ${activeTreasuryTab === "deposit"
                           ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
                           : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                      }`}
+                        }`}
                     >
                       Deposit
                     </button>
                     <button
                       onClick={() => setActiveTreasuryTab("withdraw")}
-                      className={`rounded-md px-3 py-1 transition ${
-                        activeTreasuryTab === "withdraw"
+                      className={`rounded-md px-3 py-1 transition ${activeTreasuryTab === "withdraw"
                           ? "bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white"
                           : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                      }`}
+                        }`}
                     >
                       Withdraw
                     </button>
@@ -1483,23 +1477,22 @@ export default function App() {
                           Task #{inspectedTask[0].toString()}
                         </span>
                         <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-medium ${
-                            taskStatus === 0
+                          className={`rounded px-2 py-0.5 text-[10px] font-medium ${taskStatus === 0
                               ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400"
                               : taskStatus === 1
-                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                              : taskStatus === 2
-                              ? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                              : "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400"
-                          }`}
+                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+                                : taskStatus === 2
+                                  ? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                                  : "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400"
+                            }`}
                         >
                           {taskStatus === 0
                             ? "Open (Bidding)"
                             : taskStatus === 1
-                            ? "Awarded (Active SLA)"
-                            : taskStatus === 2
-                            ? "Settled (SLA Met)"
-                            : "Refunded (SLA Missed)"}
+                              ? "Awarded (Active SLA)"
+                              : taskStatus === 2
+                                ? "Settled (SLA Met)"
+                                : "Refunded (SLA Missed)"}
                         </span>
                       </div>
 
@@ -1636,13 +1629,12 @@ export default function App() {
                   >
                     <div className="flex items-center gap-2.5">
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                          item.status === "SUCCESS"
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${item.status === "SUCCESS"
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                             : item.status === "PENDING"
-                            ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
-                            : "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400"
-                        }`}
+                              ? "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
+                              : "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-400"
+                          }`}
                       >
                         {item.status}
                       </span>

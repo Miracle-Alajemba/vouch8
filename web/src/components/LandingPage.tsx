@@ -403,22 +403,20 @@ export function LandingPage({
                     <button
                       type="button"
                       onClick={() => setSimMode("settle")}
-                      className={`rounded-md px-2.5 py-1 transition ${
-                        simMode === "settle"
+                      className={`rounded-md px-2.5 py-1 transition ${simMode === "settle"
                           ? "bg-emerald-600 text-white"
                           : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
-                      }`}
+                        }`}
                     >
                       Settled (+15 Rep)
                     </button>
                     <button
                       type="button"
                       onClick={() => setSimMode("refund")}
-                      className={`rounded-md px-2.5 py-1 transition ${
-                        simMode === "refund"
+                      className={`rounded-md px-2.5 py-1 transition ${simMode === "refund"
                           ? "bg-rose-600 text-white"
                           : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
-                      }`}
+                        }`}
                     >
                       Timed out (-30)
                     </button>
@@ -441,13 +439,12 @@ export function LandingPage({
                   (label, idx) => (
                     <div
                       key={label}
-                      className={`rounded-md border px-2 py-1 text-center transition-colors ${
-                        activePhase === idx
+                      className={`rounded-md border px-2 py-1 text-center transition-colors ${activePhase === idx
                           ? simMode === "refund" && idx === 3
                             ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
                             : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                           : "border-[#E5E7EB] bg-[#FAFAFA] text-gray-400 dark:border-[#1F2937] dark:bg-[#0B0F17] dark:text-gray-500"
-                      }`}
+                        }`}
                     >
                       {label}
                     </div>
@@ -480,9 +477,8 @@ export function LandingPage({
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                       <div
-                        className={`sim-sla-bar h-full w-full rounded-full ${
-                          simMode === "settle" ? "bg-emerald-500" : "bg-rose-500"
-                        }`}
+                        className={`sim-sla-bar h-full w-full rounded-full ${simMode === "settle" ? "bg-emerald-500" : "bg-rose-500"
+                          }`}
                       />
                     </div>
                   </div>
@@ -490,9 +486,8 @@ export function LandingPage({
                   <div className="relative flex h-6 items-center">
                     <div className="h-0.5 w-full bg-gray-200 dark:bg-gray-800" />
                     <span
-                      className={`sim-packet-out absolute top-1/2 left-[4%] h-2.5 w-2.5 -translate-y-1/2 rounded-full ${
-                        simMode === "settle" ? "bg-emerald-500" : "bg-rose-500"
-                      }`}
+                      className={`sim-packet-out absolute top-1/2 left-[4%] h-2.5 w-2.5 -translate-y-1/2 rounded-full ${simMode === "settle" ? "bg-emerald-500" : "bg-rose-500"
+                        }`}
                     />
                   </div>
 
@@ -503,11 +498,10 @@ export function LandingPage({
                         Rep 100
                       </div>
                       <div
-                        className={`sim-rep-after font-mono-num absolute inset-0 text-[11px] font-semibold sm:text-xs ${
-                          simMode === "settle"
+                        className={`sim-rep-after font-mono-num absolute inset-0 text-[11px] font-semibold sm:text-xs ${simMode === "settle"
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-rose-600 dark:text-rose-400"
-                        }`}
+                          }`}
                       >
                         {simMode === "settle" ? "Rep 115" : "Rep 70"}
                       </div>
@@ -557,11 +551,10 @@ export function LandingPage({
                 </div>
 
                 <div
-                  className={`sim-outcome-card flex items-center justify-between rounded-lg border px-3 py-2 ${
-                    simMode === "settle"
+                  className={`sim-outcome-card flex items-center justify-between rounded-lg border px-3 py-2 ${simMode === "settle"
                       ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
                       : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
-                  }`}
+                    }`}
                 >
                   <span className="font-medium">
                     {simMode === "settle" ? "Worker paid 0.35 tUSD8" : "0.35 tUSD8 returned to Vault"}
@@ -604,18 +597,16 @@ export function LandingPage({
                     key={step.num}
                     type="button"
                     onClick={() => setActiveStep(idx)}
-                    className={`flex w-full items-start gap-4 rounded-xl border p-4 text-left transition-all ${
-                      isSelected
+                    className={`flex w-full items-start gap-4 rounded-xl border p-4 text-left transition-all ${isSelected
                         ? "border-emerald-500 bg-emerald-50/40 shadow-xs dark:border-emerald-600 dark:bg-emerald-950/20"
                         : "border-[#E5E7EB] bg-[#FAFAFA] hover:border-gray-300 dark:border-[#1F2937] dark:bg-[#111827] dark:hover:border-gray-700"
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-semibold ${
-                        isSelected
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-semibold ${isSelected
                           ? "bg-emerald-600 text-white"
                           : "border border-[#E5E7EB] bg-white text-gray-500 dark:border-[#1F2937] dark:bg-[#0B0F17] dark:text-gray-400"
-                      }`}
+                        }`}
                     >
                       {step.num}
                     </span>
@@ -667,13 +658,12 @@ export function LandingPage({
                       <div key={row.label} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
                         <span className="text-gray-500 dark:text-gray-400">{row.label}</span>
                         <span
-                          className={`font-mono font-semibold ${
-                            row.tone === "emerald"
+                          className={`font-mono font-semibold ${row.tone === "emerald"
                               ? "text-emerald-600 dark:text-emerald-400"
                               : row.tone === "rose"
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-gray-900 dark:text-white"
-                          }`}
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-gray-900 dark:text-white"
+                            }`}
                         >
                           {row.value}
                         </span>
@@ -741,11 +731,10 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={() => setDemoRevoked((r) => !r)}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                      demoRevoked
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${demoRevoked
                         ? "bg-emerald-600 text-white"
                         : "border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
-                    }`}
+                      }`}
                   >
                     {demoRevoked ? "Restore Key" : "Revoke Key"}
                   </button>
@@ -918,22 +907,20 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={() => setCodeTab("sdk")}
-                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition ${
-                    codeTab === "sdk"
+                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition ${codeTab === "sdk"
                       ? "bg-emerald-600 text-white"
                       : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   @vouch8/sdk
                 </button>
                 <button
                   type="button"
                   onClick={() => setCodeTab("cli")}
-                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition ${
-                    codeTab === "cli"
+                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition ${codeTab === "cli"
                       ? "bg-emerald-600 text-white"
                       : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   pnpm demo
                 </button>
