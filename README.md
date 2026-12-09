@@ -30,9 +30,10 @@
 - [6. Deployed Contracts](#6-deployed-contracts)
 - [7. Quickstart (5 Minutes)](#7-quickstart-5-minutes)
 - [8. Demos](#8-demos)
+- [Live Demo Evidence (QDay Aevum)](#live-demo-evidence-qday-aevum)
 - [9. SDK Usage](#9-sdk-usage)
 - [10. Autonomous Worker Bot](#10-autonomous-worker-bot)
-- [11. Web Dashboard & Faucet](#11-web-dashboard--faucet)
+- [11. Web Dashboard](#11-web-dashboard)
 - [12. Testing](#12-testing)
 - [13. Security Notes & Known Limitations](#13-security-notes--known-limitations)
 - [14. Roadmap](#14-roadmap)
@@ -189,9 +190,9 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 | Contract | Address | Explorer |
 | :--- | :--- | :--- |
-| **Vouch8Vault** | `0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629` | [View on Explorer](https://explorer-test.qday.info/address/0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629) |
-| **Vouch8ERC8004Registry** | `0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346` | [View on Explorer](https://explorer-test.qday.info/address/0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346) |
-| **Vouch8Escrow** | `0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA` | [View on Explorer](https://explorer-test.qday.info/address/0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA) |
+| **Vouch8Vault** | `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820` | [View on Explorer](https://explorer-test.qday.info/address/0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820) |
+| **Vouch8ERC8004Registry** | `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746` | [View on Explorer](https://explorer-test.qday.info/address/0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746) |
+| **Vouch8Escrow** | `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De` | [View on Explorer](https://explorer-test.qday.info/address/0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De) |
 | **tUSD8** | `0x456569838f1d43009A91ebA4263147Afd7233483` | [View on Explorer](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
 
 ---
@@ -224,13 +225,13 @@ cp packages/worker-bot/.env.example packages/worker-bot/.env
 
 Set `WORKER_PRIVATE_KEY` (funded with `tQDAY` and `tUSD8`) and optionally `ORCHESTRATOR_PRIVATE_KEY` (defaults to `WORKER_PRIVATE_KEY` if omitted).
 
-**Web & Faucet (`web/.env.local`):**
+**Web (`web/.env.local`):**
 
 ```bash
 cp web/.env.example web/.env.local
 ```
 
-Keep the `VITE_*` contract addresses, and set `FAUCET_PRIVATE_KEY` if you want to serve local `/api/faucet` drips.
+Set `VITE_TUSD8_FAUCET_URL` to the official QDay faucet URL and keep the `VITE_*` contract addresses.
 
 **Contracts (`contracts/.env`, only needed if redeploying contracts):**
 
@@ -240,13 +241,14 @@ cp contracts/.env.example contracts/.env
 
 Set `PRIVATE_KEY` before running `forge script script/Deploy.s.sol --rpc-url aevum --broadcast`.
 
-### 3. Claim Test `tUSD8` from the Web Faucet
+### 3. Claim Test `tUSD8` and Gas (`tQDAY`)
 
 ```bash
 pnpm --filter web dev
 ```
 
-Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (the app automatically prompts to add/switch to Chain ID `44005`), and click **Get test tUSD8** to receive `10 tUSD8`.
+1. Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (the app automatically prompts to add/switch to Chain ID `44005`), click **Get test tUSD8 (QDay faucet)** (`<QDAY_FAUCET_URL>`) to claim `tUSD8`, then click **Refresh balance** (or wait up to 15s for automatic balance polling while both wallet and vault balances are `0`).
+2. Make sure your wallet also holds native `tQDAY` for transaction gas on Chain ID `44005` — if the `tUSD8` faucet does not include gas, request `tQDAY` from `<QDAY_GAS_FAUCET_URL>`.
 
 ### 4. Run the End-to-End Agent Demo
 
@@ -254,7 +256,7 @@ Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (th
 pnpm demo
 ```
 
-If your orchestrator wallet has `>= 1.00 tUSD8` and vault balance `< 0.50 tUSD8`, `OrchestratorAgent.init()` automatically approves/deposits `3.00 tUSD8` into `Vouch8Vault` and grants a 24-hour session (`1.00 tUSD8` per-task cap, `10.00 tUSD8` daily limit) before posting, bidding, awarding, and settling a live task on-chain.
+If your vault already holds `>= DEMO_BOUNTY_BUDGET` (`0.25 tUSD8` default), `OrchestratorAgent.init()` skips the deposit; otherwise it deposits only what is missing (using `DEMO_DEPOSIT = 0.5 tUSD8` on an empty vault, never exceeding wallet balance, and exiting with the exact shortfall if funds are insufficient) and grants or reuses a 24-hour session (`DEMO_MAX_PER_TASK = 0.30 tUSD8`, `DEMO_DAILY_LIMIT = 1.0 tUSD8`) before running the bounty lifecycle.
 
 ---
 
@@ -271,16 +273,28 @@ pnpm demo
 ```
 
 **What it executes ([`packages/worker-bot/src/demo.ts`](./packages/worker-bot/src/demo.ts)):**
-1. Initializes `WorkerAgent` (mints `V8ID` if inactive) and `OrchestratorAgent` (deposits into `Vouch8Vault` if needed and grants a 24h session key with `1.00 tUSD8` per-task cap / `10.00 tUSD8` daily limit).
-2. Calls `postTask` with `maxBudget = 0.50 tUSD8`, `slaDuration = 45s`, `minReputation = 0`.
-3. `WorkerAgent` polls `getOpenTasks`, computes bid (`0.45 tUSD8` at default `UNDERCUT_PERCENT=10`), and calls `submitBid`.
-4. `OrchestratorAgent` detects the bid and calls `awardBid`, locking `0.45 tUSD8` from `Vouch8Vault`.
-5. `WorkerAgent` runs `DefaultTaskExecutor` (Anthropic Claude if `ANTHROPIC_API_KEY` is set, else deterministic attestation) and calls `settleTask`, releasing `0.45 tUSD8` and increasing worker reputation by `+15`.
+1. Initializes `WorkerAgent` (reuses existing active `V8ID` or mints one if inactive) and `OrchestratorAgent` (skips or tops up `Vouch8Vault` deposit within wallet balance, and reuses or refreshes a 24h session key with `0.30 tUSD8` per-task cap / `1.0 tUSD8` daily limit).
+2. Calls `postTask` with `maxBudget = 0.25 tUSD8`, `slaDuration = 45s`, `minReputation = 0`.
+3. `WorkerAgent` polls `getOpenTasks`, computes bid (`0.225 tUSD8` at default `UNDERCUT_PERCENT=10`), and calls `submitBid`.
+4. `OrchestratorAgent` detects the bid and calls `awardBid`, locking `0.225 tUSD8` from `Vouch8Vault`.
+5. `WorkerAgent` runs `DefaultTaskExecutor` (Anthropic Claude if `ANTHROPIC_API_KEY` is set, else deterministic attestation) and calls `settleTask`, releasing `0.225 tUSD8` and increasing worker reputation by `+15`.
 
-**Captured terminal output:**
+**Captured lifecycle excerpt (see full log in [`docs/demo-output/success-run.txt`](./docs/demo-output/success-run.txt)):**
 
 ```text
-<PASTE REAL OUTPUT>
+[21:10:42] [TASK POSTED] Task #3 open for reverse auction!
+       ↳ Max Budget: 0.25 tUSD8
+       ↳ SLA Duration: 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0xe20952a9fbb55ab9bfc14b986c1b7541d3a6fb9b2c1af9d50c201828116f9ee8
+[21:10:44] [WORKER] Task #3: Evaluated bounty. Max: $0.25 · Placing bid: $0.225...
+[21:10:46] [BID] Task #3 ← Submitted bid of 0.225 tUSD8 (https://explorer-test.qday.info/tx/0x3a6de5b8395947b6ed442bc9ded102edb20391617acb58dc6d6f3c92ee46a3fd)
+[21:10:51] [AWARDED] Task #3 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x52d7ca77bffbe6c4ae758653c732f6a7f52378dec8a3daf35f2d73e42c4a7906
+[21:10:58] [SETTLED] Task #3 completed on-time!
+       ↳ Payout: 0.225 tUSD8
+       ↳ Result Hash: 0x27c775834f9ab27d4f598b37c083e8ae0b58e3013cc923c47244c1a0066c47c7
+       ↳ Tx: https://explorer-test.qday.info/tx/0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337
+[21:10:58] [REPUTATION] Score: 85 → 100 (+15) [SLA COMPLETED (+15)]
 ```
 
 ### 2. SLA Timeout & Auto-Refund Path (`-30` Reputation)
@@ -292,15 +306,26 @@ pnpm demo:fail
 ```
 
 **What it executes ([`packages/worker-bot/src/demo.ts`](./packages/worker-bot/src/demo.ts) with `--fail`):**
-1. Runs with `FAIL_MODE = true` and posts a `15s` SLA task (`maxBudget = 0.50 tUSD8`).
+1. Runs with `FAIL_MODE = true` and posts a `15s` SLA task (`maxBudget = 0.25 tUSD8`).
 2. Worker bids and wins (`awardBid` locks the winning bid from `Vouch8Vault`).
 3. `WorkerAgent.handleAwardedTask` deliberately waits `secondsRemaining + 2` seconds until `block.timestamp > deadline`, then calls `claimTimeoutRefund`.
 4. `Vouch8Escrow` refunds 100% of `lockedAmount` back to `Vouch8Vault.balances[vaultOwner]` via `creditRefund` and slashes worker reputation by `-30` (minimum `0`).
 
-**Captured terminal output:**
+**Captured lifecycle excerpt (see full log in [`docs/demo-output/failure-run.txt`](./docs/demo-output/failure-run.txt)):**
 
 ```text
-<PASTE REAL OUTPUT>
+[21:08:04] [TASK POSTED] Task #2 open for reverse auction!
+       ↳ Max Budget: 0.25 tUSD8
+       ↳ SLA Duration: 15s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x04684ebc7fa67cabeaf6c6c970742d67f96e7aeb24f32101845ce256d374f8c5
+[21:08:05] [WORKER] Task #2: Evaluated bounty. Max: $0.25 · Placing bid: $0.225...
+[21:08:08] [BID] Task #2 ← Submitted bid of 0.225 tUSD8 (https://explorer-test.qday.info/tx/0x65be2b370056b4e8df7ebbcc417765101e0915be0f60536ed9d0353140d46850)
+[21:08:12] [AWARDED] Task #2 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 15s
+       ↳ Tx: https://explorer-test.qday.info/tx/0xa41eaac17a6d0706baa2f896a8580a976b24e7010546ffe72da7ee46eff599de
+[21:08:30] [WARN] Deadline expired! Calling claimTimeoutRefund(#2) to trigger SLA penalty...
+[21:08:33] [TIMEOUT REFUND] Task #2 SLA missed! 100% refunded (0.225 tUSD8) to vault.
+       ↳ Tx: https://explorer-test.qday.info/tx/0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599
+[21:08:34] [REPUTATION] Score: 115 → 85 (-30) [SLA DEADLINE BREACH (-30)]
 ```
 
 ### 3. Spend Cap & Instant Kill-Switch (`revokeSession`)
@@ -309,6 +334,116 @@ There is no separate standalone CLI kill-switch script in root `package.json`. T
 - **Foundry test:** `cd contracts && forge test -vv` (`testSessionCapAndRevocationGuardrails` reverts with `"Exceeds per-task cap"` and `"Session revoked"` after `vault.revokeSession`).
 - **SDK:** `await client.revokeSession(agentKey)` in `@vouch8/sdk`.
 - **Web Dashboard:** Click **Revoke Session** in the Session Key Guardrails panel inside `web/src/App.tsx`.
+
+## Live Demo Evidence (QDay Aevum)
+
+| Run | Command | Outcome | Reputation change |
+| :--- | :--- | :--- | :--- |
+| Success run (Task #3) | `pnpm demo` | Vault deposit skipped (reused `0.275 tUSD8`), bid `0.225 tUSD8`, settled on-time | `85 -> 100` (`+15`) |
+| Failure run (Task #2) | `pnpm demo:fail` | Bid `0.225 tUSD8`, missed 15s SLA, 100% (`0.225 tUSD8`) refunded to vault | `115 -> 85` (`-30`) |
+
+- **Evidence files:** [`docs/demo-output/success-run.txt`](./docs/demo-output/success-run.txt) | [`docs/demo-output/failure-run.txt`](./docs/demo-output/failure-run.txt) | [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md)
+- **Key settlement transactions:**
+  - Success path `settleTask` (Task #3, `0.225 tUSD8` payout): [`0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337`](https://explorer-test.qday.info/tx/0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337)
+  - Failure path `claimTimeoutRefund` (Task #2, `0.225 tUSD8` refunded): [`0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599`](https://explorer-test.qday.info/tx/0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599)
+
+The contracts were redeployed with `evm_version = "paris"`, and the transactions above are against the current addresses (Registry `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746`, Escrow `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De`, Vault `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820`).
+
+<details>
+<summary>First 40 lines of <code>docs/demo-output/success-run.txt</code> (<code>pnpm demo</code>)</summary>
+
+```text
+> @vouch8/worker-bot@0.1.0 demo /home/miracle-alajemba/vouch8/packages/worker-bot
+> tsx src/demo.ts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 A2A DEMO: REVERSE-AUCTION ESCROW & SETTLEMENT
+────────────────────────────────────────────────────────────
+ Chain:       QDay Aevum Testnet (ID 44005)
+ Mode:        SUCCESS / ON-TIME SETTLEMENT
+ Registry:    0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:      0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:       0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ tUSD8:       0x456569838f1d43009A91ebA4263147Afd7233483
+ Budget:      0.25 tUSD8 (Worker Min: 0.10, Undercut: 10%)
+ Session:     Max/Task 0.30 tUSD8 · Daily 1.0 tUSD8
+ AI Engine:   Deterministic Attestation Engine
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:10:35] [DEMO] =================================================================
+[21:10:35] [DEMO] PHASE 1: INITIALIZING AUTONOMOUS AGENTS
+[21:10:35] [DEMO] =================================================================
+[21:10:35] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[21:10:35] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[21:10:36] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 85)
+[21:10:36] [REPUTATION] Score: 85 → 85 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          85 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                NORMAL (On-Time Settlement)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:10:36] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[21:10:36] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[21:10:38] [ORCHESTRATOR] Current Vault Balance:  0.275 tUSD8
+[21:10:38] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.5 tUSD8
+[21:10:38] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[21:10:38] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.275 >= 0.25 tUSD8). Skipping deposit.
+[21:10:38] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+```
+
+</details>
+
+<details>
+<summary>First 40 lines of <code>docs/demo-output/failure-run.txt</code> (<code>pnpm demo:fail</code>)</summary>
+
+```text
+> @vouch8/worker-bot@0.1.0 demo:fail /home/miracle-alajemba/vouch8/packages/worker-bot
+> tsx src/demo.ts --fail
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 A2A DEMO: SLA TIMEOUT & REFUND SIMULATION (--fail)
+────────────────────────────────────────────────────────────
+ Chain:       QDay Aevum Testnet (ID 44005)
+ Mode:        FAILURE / TIMEOUT TEST (--fail)
+ Registry:    0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:      0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:       0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ tUSD8:       0x456569838f1d43009A91ebA4263147Afd7233483
+ Budget:      0.25 tUSD8 (Worker Min: 0.10, Undercut: 10%)
+ Session:     Max/Task 0.30 tUSD8 · Daily 1.0 tUSD8
+ AI Engine:   Deterministic Attestation Engine
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:07:57] [DEMO] =================================================================
+[21:07:57] [DEMO] PHASE 1: INITIALIZING AUTONOMOUS AGENTS
+[21:07:57] [DEMO] =================================================================
+[21:07:57] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[21:07:57] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[21:07:58] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 115)
+[21:07:58] [REPUTATION] Score: 115 → 115 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          115 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                FAIL_SIMULATION (--fail)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:07:58] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[21:07:58] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[21:08:00] [ORCHESTRATOR] Current Vault Balance:  0.275 tUSD8
+[21:08:00] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.5 tUSD8
+[21:08:00] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[21:08:00] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.275 >= 0.25 tUSD8). Skipping deposit.
+[21:08:00] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+```
+
+</details>
 
 ---
 
@@ -416,11 +551,15 @@ Run the continuous polling worker (`pnpm worker`) or orchestrator bounty poster 
 | `UNDERCUT_PERCENT` | No | `10` | Discount below `maxBudget` used to compute bids. |
 | `MAX_BIDS_PER_HOUR` | No | `30` | Sliding 1-hour client-side cap on bids submitted by the worker. |
 | `POLL_INTERVAL_MS` | No | `3000` | Polling interval in milliseconds for `WorkerAgent.start()`. |
+| `DEMO_DEPOSIT` | No | `0.5` | Initial target `tUSD8` deposit when vault is empty (clamped to wallet balance; skipped if vault already covers budget). |
+| `DEMO_BOUNTY_BUDGET` | No | `0.25` | `maxBudget` in `tUSD8` for `pnpm demo`, `pnpm demo:fail`, and `pnpm orchestrator`. |
+| `DEMO_MAX_PER_TASK` | No | `0.30` | Session `maxPerTask` cap in `tUSD8` (auto-raised to `DEMO_BOUNTY_BUDGET` if smaller). |
+| `DEMO_DAILY_LIMIT` | No | `1.0` | Session 24-hour `dailyLimit` in `tUSD8` (auto-raised to `maxPerTask` if smaller). |
 | `FAIL_MODE` | No | `false` | If `"true"` (or `--fail` CLI flag is passed), intentionally misses deadline and triggers `claimTimeoutRefund`. |
 | `ANTHROPIC_API_KEY` | No | Unset | Optional Anthropic API key (`claude-3-5-haiku-20241022`) for task summarization; falls back to deterministic attestation. |
-| `REGISTRY_ADDRESS` | No | `0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346` | Override for `Vouch8ERC8004Registry`. |
-| `ESCROW_ADDRESS` | No | `0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA` | Override for `Vouch8Escrow`. |
-| `VAULT_ADDRESS` | No | `0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629` | Override for `Vouch8Vault`. |
+| `REGISTRY_ADDRESS` | No | `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746` | Override for `Vouch8ERC8004Registry`. |
+| `ESCROW_ADDRESS` | No | `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De` | Override for `Vouch8Escrow`. |
+| `VAULT_ADDRESS` | No | `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820` | Override for `Vouch8Vault`. |
 | `TUSD8_ADDRESS` | No | `0x456569838f1d43009A91ebA4263147Afd7233483` | Override for `tUSD8`. |
 
 ### Bidding & Undercut Logic
@@ -459,12 +598,13 @@ const agent = new WorkerAgent(loadConfig(), customExecutor);
 
 ---
 
-## 11. Web Dashboard & Faucet
+## 11. Web Dashboard
 
 ### Features ([`web/src/App.tsx`](./web/src/App.tsx), [`web/src/components/LandingPage.tsx`](./web/src/components/LandingPage.tsx))
 
-- **Interactive Landing Page:** GSAP-animated protocol simulator (`Settled` vs `Timed out` states), 4-step interactive lifecycle inspector, 3-contract overview, deployed contract copy buttons, and light/dark theme toggle.
+- **Interactive Landing Page:** GSAP-animated protocol simulator (`Settled` vs `Timed out` states), 4-step interactive lifecycle inspector, 3-contract overview, deployed contract copy buttons, a two-step **Need testnet funds?** guide (`tUSD8` faucet + `tQDAY` gas), and light/dark theme toggle.
 - **Auto-Add & Switch QDay Aevum Network ([`web/src/lib/vouch8.ts`](./web/src/lib/vouch8.ts)):** Automatically prompts wallets not yet on Chain ID `44005` via EIP-3085 `wallet_addEthereumChain` + `wallet_switchEthereumChain` on connect and before transactions.
+- **External QDay Faucet & Balance Refresh:** Every **Get test tUSD8 (QDay faucet)** link opens `TUSD8_FAUCET_URL` (`VITE_TUSD8_FAUCET_URL`) in a new tab. After returning from the faucet, click **Refresh balance** or rely on automatic 15-second polling while wallet and vault balances are both `0`.
 - **Command Center Dashboard:** Live `tUSD8` and `tQDAY` balances, `Vouch8Vault` deposit/withdraw, `grantSession` form + 1-click `revokeSession` kill-switch, `V8ID` identity registration, full `Vouch8Escrow` task workflow (`postTask`, `submitBid`, `awardBid`, `settleTask`, `claimTimeoutRefund`), and an activity feed with explorer links.
 
 ### Running Locally
@@ -476,27 +616,14 @@ pnpm --filter web dev
 pnpm build:web
 ```
 
-### Web & Faucet Environment Variables ([`web/.env.example`](./web/.env.example))
+### Web Environment Variables ([`web/.env.example`](./web/.env.example))
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `FAUCET_PRIVATE_KEY` | For `/api/faucet` POST | None | Server-only private key funded with `tUSD8` and `tQDAY` (also accepts `VOUCH8_FAUCET_PRIVATE_KEY`). Never prefix with `VITE_`. |
-| `AEVUM_RPC_URL` | No | `https://rpc-test.qday.info` | Server RPC URL used by `/api/faucet`. |
-| `FAUCET_DAILY_CAP` | No | `500` | Global UTC daily cap across all users in `tUSD8`. |
-| `UPSTASH_REDIS_REST_URL` | Prod (Vercel) | Local file fallback | Upstash Redis / Vercel KV REST URL for atomic rate limiting. |
-| `UPSTASH_REDIS_REST_TOKEN` | Prod (Vercel) | Local file fallback | Upstash Redis / Vercel KV REST token. |
-| `VITE_REGISTRY_ADDRESS` | No | `0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346` | Client `Vouch8ERC8004Registry` address. |
-| `VITE_ESCROW_ADDRESS` | No | `0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA` | Client `Vouch8Escrow` address. |
-| `VITE_VAULT_ADDRESS` | No | `0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629` | Client `Vouch8Vault` address. |
-
-### Faucet Design & Rate Limits ([`web/api/faucet.ts`](./web/api/faucet.ts))
-
-`/api/faucet` serves `GET ?address=0x...` (eligibility & remaining cooldown) and `POST { address }` (`10 tUSD8` drip):
-- **Pre-flight checks:** Requires at least `10 tUSD8` and `0.001 tQDAY` native gas in the faucet wallet before sending (`503 FaucetRefillingError` if low).
-- **Per-address cooldown:** **1 claim per 24 hours**, guarded by an atomic Redis `SET NX` lock with 24h TTL (`acquireAddressLock`). If the on-chain transfer fails, `releaseAddressLock` immediately unlocks the address so failed attempts do not trigger a cooldown.
-- **Per-IP limit:** Maximum **3 claims per IP per 24 hours**.
-- **Global daily cap:** Default **500 `tUSD8` per UTC day** (configurable via `FAUCET_DAILY_CAP`).
-- **Storage backend:** Uses Upstash Redis in production and falls back to `.faucet-cooldowns.json` when Redis env vars are unset in local dev.
+| `VITE_TUSD8_FAUCET_URL` | No | `<QDAY_FAUCET_URL>` | Official QDay faucet URL opened in a new tab by **Get test tUSD8 (QDay faucet)** buttons. |
+| `VITE_REGISTRY_ADDRESS` | No | `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746` | Client `Vouch8ERC8004Registry` address. |
+| `VITE_ESCROW_ADDRESS` | No | `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De` | Client `Vouch8Escrow` address. |
+| `VITE_VAULT_ADDRESS` | No | `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820` | Client `Vouch8Vault` address. |
 
 ---
 
@@ -520,7 +647,15 @@ Verified suite result (`contracts/test/Vouch8.t.sol` — 3 passed, 0 failed, 0 s
 
 ## 13. Security Notes & Known Limitations
 
-This protocol is deployed on **QDay Aevum Testnet (`44005`) only** and has **not undergone a formal security audit**. Based strictly on the contract source (`contracts/src/*.sol`):
+This protocol is deployed on **QDay Aevum Testnet (`44005`) only** and has **not undergone a formal security audit**.
+
+### Build Notes
+
+- **EVM compatibility (`evm_version = "paris"`):** Contracts are compiled for the `paris` EVM (with OpenZeppelin Contracts `v5.0.2`) because QDay Aevum does not support Cancun opcodes (`MCOPY`).
+
+### Known Contract Limitations
+
+Based strictly on the contract source (`contracts/src/*.sol`):
 
 - **Hash-only proof of delivery:** `Vouch8Escrow.settleTask` only verifies `msg.sender == winningWorker`, `block.timestamp <= deadline`, and `resultHash != bytes32(0)`. Output quality or off-chain spec adherence is not verified on-chain.
 - **Orchestrator-chosen awards:** `awardBid(taskId, worker)` allows `orchestratorKey` or `vaultOwner` to award any bidder with `bidAmount <= maxBudget`; the contract does not force selecting the lowest numerical bid.
@@ -565,20 +700,21 @@ vouch8/
 │   │   ├── Vouch8Escrow.sol
 │   │   └── Vouch8Vault.sol
 │   └── test/Vouch8.t.sol            # Foundry unit tests
+├── docs/
+│   └── demo-output/                 # Captured QDay Aevum demo logs & verified tx table
 ├── packages/
 │   ├── sdk/                         # @vouch8/sdk (Viem client, ABIs, helpers)
 │   │   └── src/{abis,client,index}.ts
 │   └── worker-bot/                  # @vouch8/worker-bot (autonomous A2A agent & demos)
 │       ├── .env.example
 │       └── src/{config,demo,executor,index,logger,orchestrator,retry,worker}.ts
-├── web/                             # React + Vite dashboard & serverless faucet
+├── web/                             # React + Vite dashboard
 │   ├── .env.example
-│   ├── api/faucet.ts                # /api/faucet (Upstash Redis + local fallback)
 │   ├── public/                      # favicon.svg, logo.png, og-image.png, manifest
 │   └── src/
 │       ├── App.tsx                  # Wallet/Aevum auto-add & Command Center dashboard
 │       ├── components/{LandingPage,Vouch8Logo}.tsx
-│       ├── lib/vouch8.ts            # QDay Aevum chain & EIP-3085 auto-add helper
+│       ├── lib/vouch8.ts            # QDay Aevum chain, faucet URL & EIP-3085 auto-add helper
 │       └── main.tsx
 ├── package.json                     # Workspace scripts (demo, demo:fail, worker, orchestrator, build:sdk, build:web)
 ├── pnpm-workspace.yaml
@@ -590,7 +726,7 @@ vouch8/
 - **Contracts:** Solidity `0.8.24`, OpenZeppelin Contracts, Foundry (`forge` `1.9.0`)
 - **Network:** QDay Aevum Testnet (Chain ID `44005`)
 - **SDK & Agent Runtime:** TypeScript, `viem`, `tsx`, `picocolors`, optional Anthropic Claude API (`claude-3-5-haiku-20241022`)
-- **Frontend & Serverless API:** React `19`, Vite `8`, Tailwind CSS `4`, `wagmi`, `@tanstack/react-query`, `gsap`, `@upstash/redis`
+- **Frontend:** React `19`, Vite `8`, Tailwind CSS `4`, `wagmi`, `@tanstack/react-query`, `gsap`
 
 ### License
 
