@@ -909,4 +909,4 @@ vouch8/
 Released under the [MIT License](./LICENSE).
 
 ### Author
-**Miracle Alajemba** | [GitHub](https://github.com/Miracle-Alajemba) | [X](https://x.com/miraclealajemba) | [LinkedIn](https://linkedin.com/in/miraclealajemba)
+**Miracle Alajemba** | [GitHub](https://github.com/Miracle-Alajemba)
