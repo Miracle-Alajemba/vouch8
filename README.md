@@ -1,4 +1,3 @@
-
 <p align="left">
   <img src="./web/public/favicon.svg" alt="Vouch8 Logo" width="56" height="56" />
 </p>
@@ -8,12 +7,21 @@
 **Confirmation of Payee for AI agents: verify who you are paying, cap what an agent can spend, and enforce SLA delivery before tUSD8 leaves escrow.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669.svg)](./LICENSE)
-[![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636.svg)](./contracts/src)
+[![Solidity](https://img.shields.io/badge/Solidity-%5E0.8.24-363636.svg)](./contracts/src)
 [![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange.svg)](./contracts/foundry.toml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5%2F6%2F7-3178C6.svg)](./packages/sdk)
+[![TypeScript](https://img.shields.io/badge/TypeScript-%5E7.0.2-3178C6.svg)](./packages/sdk)
 [![Network](https://img.shields.io/badge/QDay%20Aevum-44005-059669.svg)](https://explorer-test.qday.info)
 
-[Live App](https://vouch8.vercel.app) | [Deployed Contracts](#6-deployed-contracts) | [TypeScript SDK](#9-sdk-usage) | [Demo Evidence](#live-demo-evidence-qday-aevum)
+[Live App](https://vouch8.vercel.app) | [Deployed Contracts](#7-deployed-contracts) | [TypeScript SDK](#11-sdk-usage) | [Demo Evidence](#10-live-demo-evidence-qday-aevum)
+<!-- [Demo Video](VIDEO_URL) -->
+
+### Screenshots
+
+<!-- ![Vouch8 Landing Page](./docs/images/landing.png) -->
+<!-- ![Vouch8 Command Center Dashboard](./docs/images/command-center.png) -->
+<!-- ![Vouch8 Guardrails Demo Output](./docs/images/guardrails.png) -->
+
+*(Placeholder directory created at [`docs/images/`](./docs/images/README.md) — add `landing.png`, `command-center.png`, and `guardrails.png`, then uncomment the three image tags above.)*
 
 **Why it matters (QDay Aevum Builder Challenge — Confirmation of Payee):**
 - **Verify the counterparty before funds lock:** Workers must hold an active ERC-8004 `V8ID` identity NFT and clear the task's on-chain `minReputation` floor inside `Vouch8Escrow.submitBid`.
@@ -26,21 +34,22 @@
 - [2. How Vouch8 Solves It](#2-how-vouch8-solves-it)
 - [3. Architecture](#3-architecture)
 - [4. The Three Contracts](#4-the-three-contracts)
-- [How Vouch8 Uses Platform Primitives](#how-vouch8-uses-platform-primitives)
-- [5. Reputation Model](#5-reputation-model)
-- [6. Deployed Contracts](#6-deployed-contracts)
-- [7. Quickstart (5 Minutes)](#7-quickstart-5-minutes)
-- [8. Demos](#8-demos)
-- [Live Demo Evidence (QDay Aevum)](#live-demo-evidence-qday-aevum)
-- [9. SDK Usage](#9-sdk-usage)
-- [10. Autonomous Worker Bot](#10-autonomous-worker-bot)
-- [11. Web Dashboard](#11-web-dashboard)
-- [12. Testing](#12-testing)
-- [13. Security Notes & Known Limitations](#13-security-notes--known-limitations)
-- [Real-World Utility and Business Model](#real-world-utility-and-business-model)
-- [Judging Criteria Map](#judging-criteria-map)
-- [14. Roadmap](#14-roadmap)
-- [15. Repo Layout, Tech Stack, License & Author](#15-repo-layout-tech-stack-license--author)
+- [5. How Vouch8 Uses Platform Primitives](#5-how-vouch8-uses-platform-primitives)
+- [6. Reputation Model](#6-reputation-model)
+- [7. Deployed Contracts](#7-deployed-contracts)
+- [8. Quickstart](#8-quickstart)
+- [9. Demos](#9-demos)
+- [10. Live Demo Evidence (QDay Aevum)](#10-live-demo-evidence-qday-aevum)
+- [11. SDK Usage](#11-sdk-usage)
+- [12. Autonomous Worker Bot](#12-autonomous-worker-bot)
+- [13. Web Dashboard](#13-web-dashboard)
+- [14. Testing](#14-testing)
+- [15. Safety, Trust and Controls](#15-safety-trust-and-controls)
+- [16. Security Notes and Known Limitations](#16-security-notes-and-known-limitations)
+- [17. Real-World Utility and Business Model](#17-real-world-utility-and-business-model)
+- [18. Judging Criteria Map](#18-judging-criteria-map)
+- [19. Roadmap](#19-roadmap)
+- [20. Repo Layout, Tech Stack, License and Author](#20-repo-layout-tech-stack-license-and-author)
 
 ---
 
@@ -174,7 +183,7 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 ---
 
-## How Vouch8 Uses Platform Primitives
+## 5. How Vouch8 Uses Platform Primitives
 
 - **`tUSD8` on QDay Aevum Testnet (`0x456569838f1d43009A91ebA4263147Afd7233483`):** 6-decimal ERC-20 stablecoin used end-to-end for `Vouch8Vault` deposits/withdrawals, `Vouch8Escrow` bid locks, worker `settleTask` payouts, and 100% `creditRefund` recoveries.
 - **Scoped session keys & spend caps (`Vouch8Vault`):** `Vouch8Vault` is a non-custodial ERC-20 escrow-treasury and authorization contract (not an ERC-4337 smart account). Principals hold `balances[owner]` inside the vault and authorize orchestrator EOA keys via `sessions[agentKey]`, enforcing `maxPerTask`, a rolling 24-hour `dailyLimit`, `expiresAt`, and 1-click `revokeSession` whenever `Vouch8Escrow` calls `spendForEscrow`.
@@ -184,7 +193,7 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 ---
 
-## 5. Reputation Model
+## 6. Reputation Model
 
 - **Score range:** `[0, 1000]` (clamped on every update in `Vouch8ERC8004Registry.recordSLAOutcome`).
 - **Initial baseline:** `100` upon calling `registerAgent`.
@@ -195,7 +204,7 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 ---
 
-## 6. Deployed Contracts
+## 7. Deployed Contracts
 
 - **Network:** QDay Aevum Testnet (Chain ID: `44005`)
 - **RPC URL:** `https://rpc-test.qday.info`
@@ -210,16 +219,15 @@ All contracts target Solidity `^0.8.24`, use OpenZeppelin (`IERC20`, `SafeERC20`
 
 ---
 
-## 7. Quickstart (5 Minutes)
+## 8. Quickstart
 
-### Prerequisites
+### Step 1: Prerequisites
 
 - **Node.js** `18+` (verified on `v24.12.0`)
 - **pnpm** `9+` (verified on `10.20.0`)
-- **Foundry (`forge`)** for Solidity compilation/tests (verified on `1.9.0`)
-- A wallet funded with native `tQDAY` for gas on QDay Aevum Testnet (`44005`)
+- **Foundry (`forge`)** `1.9.0` for contract builds and unit tests
 
-### 1. Clone, Install, and Build the SDK
+### Step 2: Clone, Install, and Build the SDK
 
 ```bash
 git clone https://github.com/Miracle-Alajemba/vouch8.git
@@ -228,55 +236,52 @@ pnpm install
 pnpm build:sdk
 ```
 
-### 2. Configure Environment Files
+### Step 3: Create Wallets and Configure Environment Files
 
-**Worker Bot (`packages/worker-bot/.env`):**
+Use two separate funded wallets (one worker, one orchestrator). This is the tested configuration: the worker needs `tQDAY` only for gas, and the orchestrator needs `tUSD8` (about `0.5`) plus `tQDAY`.
 
 ```bash
 cp packages/worker-bot/.env.example packages/worker-bot/.env
-```
-
-Use two separate funded wallets (one worker, one orchestrator). This is the tested configuration. Set `ORCHESTRATOR_PRIVATE_KEY` (needs `tUSD8`, about `0.5`, and `tQDAY`) and `WORKER_PRIVATE_KEY` (needs `tQDAY` only).
-
-**Web (`web/.env.local`):**
-
-```bash
 cp web/.env.example web/.env.local
-```
-
-Keep the `VITE_*` contract addresses in `web/.env.local`.
-
-**Contracts (`contracts/.env`, only needed if redeploying contracts):**
-
-```bash
+# Optional — only needed if redeploying contracts:
 cp contracts/.env.example contracts/.env
 ```
 
-Set `PRIVATE_KEY` before running `forge script script/Deploy.s.sol --rpc-url aevum --broadcast`.
+All three example templates live at [`contracts/.env.example`](./contracts/.env.example), [`packages/worker-bot/.env.example`](./packages/worker-bot/.env.example), and [`web/.env.example`](./web/.env.example).
 
-### 3. Fund Test `tUSD8` and Gas (`tQDAY`)
+### Step 4: Get Testnet Funds
 
 You need testnet `tUSD8` (`0x456569838f1d43009A91ebA4263147Afd7233483`) and a little `tQDAY` for gas on QDay Aevum, available through the QDay Aevum Builder Challenge testnet faucet.
+
+> **No tokens?** You can verify the entire end-to-end transaction lifecycle on-chain without tokens via [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md) and the QDay Aevum explorer links.
+
+### Step 5: Run the Live Demos
+
+```bash
+pnpm demo
+pnpm demo:fail
+pnpm demo:guardrails
+```
+
+- `pnpm demo`: Posts a `0.25 tUSD8` bounty, undercuts at `0.225 tUSD8`, awards, and settles on-time (`+15` rep).
+- `pnpm demo:fail`: Deliberately waits past a `15s` SLA deadline and triggers `claimTimeoutRefund` (`100%` refund, `-30` rep).
+- `pnpm demo:guardrails`: Exercises per-task cap, rolling 24h daily limit, and `revokeSession` kill-switch reverts on-chain, then restores a clean session.
+
+### Step 6: Run the Contract Tests
+
+```bash
+cd contracts && forge test
+```
+
+### Step 7: Optional — Run the Web Dashboard Locally
 
 ```bash
 pnpm --filter web dev
 ```
 
-Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (the app automatically prompts to add/switch to Chain ID `44005`), then click **Refresh balance** (or wait up to 15s for automatic balance polling while both wallet and vault balances are `0`).
-
-### 4. Run the End-to-End Agent Demo
-
-```bash
-pnpm demo
-```
-
-If your vault already holds `>= DEMO_BOUNTY_BUDGET` (`0.25 tUSD8` default), `OrchestratorAgent.init()` skips the deposit; otherwise it deposits only what is missing (using `DEMO_DEPOSIT = 0.5 tUSD8` on an empty vault, never exceeding wallet balance, and exiting with the exact shortfall if funds are insufficient) and grants or reuses a 24-hour session (`DEMO_MAX_PER_TASK = 0.30 tUSD8`, `DEMO_DAILY_LIMIT = 1.0 tUSD8`) before running the bounty lifecycle.
-
-> **Testnet funds:** The live dashboard and demos need testnet `tUSD8` and `tQDAY`. For anyone without testnet tokens, the full end-to-end loop is verifiable directly through [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md) and the linked QDay Aevum block explorer transactions.
-
 ---
 
-## 8. Demos
+## 9. Demos
 
 Root `package.json` defines `demo` (`pnpm --filter @vouch8/worker-bot demo`), `demo:fail` (`pnpm --filter @vouch8/worker-bot demo:fail`), and `demo:guardrails` (`pnpm --filter @vouch8/worker-bot demo:guardrails`).
 
@@ -387,7 +392,9 @@ pnpm demo:guardrails
 
 *(Note: Task #8's settlement is not logged separately in `guardrails-run.txt`, but executed on-chain (`status = Settled`), increasing worker reputation `85 -> 115` (`+15` from Task #7, `+15` from Task #8) across the run. Unit enforcement is also covered by `cd contracts && forge test -vv` via `testSessionCapAndRevocationGuardrails`.)*
 
-## Live Demo Evidence (QDay Aevum)
+---
+
+## 10. Live Demo Evidence (QDay Aevum)
 
 | Run | Command | Outcome | Reputation change |
 | :--- | :--- | :--- | :--- |
@@ -549,7 +556,7 @@ The contracts were redeployed with `evm_version = "paris"`, and the transactions
 
 ---
 
-## 9. SDK Usage
+## 11. SDK Usage
 
 Build `@vouch8/sdk` first (`pnpm build:sdk`) in the monorepo, or install `@vouch8/sdk` and `viem` in workspace packages (`"@vouch8/sdk": "workspace:*"`).
 
@@ -638,11 +645,11 @@ main();
 
 ---
 
-## 10. Autonomous Worker Bot
+## 12. Autonomous Worker Bot
 
 Run the continuous polling worker (`pnpm worker`) or orchestrator bounty poster (`pnpm orchestrator`).
 
-### Environment Variables ([`packages/worker-bot/src/config.ts`](./packages/worker-bot/src/config.ts))
+### Worker Bot Environment Variables ([`packages/worker-bot/src/config.ts`](./packages/worker-bot/src/config.ts))
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -700,7 +707,7 @@ const agent = new WorkerAgent(loadConfig(), customExecutor);
 
 ---
 
-## 11. Web Dashboard
+## 13. Web Dashboard
 
 ### Features ([`web/src/App.tsx`](./web/src/App.tsx), [`web/src/components/LandingPage.tsx`](./web/src/components/LandingPage.tsx))
 
@@ -726,9 +733,18 @@ pnpm build:web
 | `VITE_ESCROW_ADDRESS` | No | `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De` | Client `Vouch8Escrow` address. |
 | `VITE_VAULT_ADDRESS` | No | `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820` | Client `Vouch8Vault` address. |
 
+### Contracts Deployment Environment Variables ([`contracts/.env.example`](./contracts/.env.example))
+
+| Variable | Required | Default / Example | Purpose |
+| :--- | :--- | :--- | :--- |
+| `PRIVATE_KEY` | Yes (to deploy) | `0x<your_deployer_private_key>` | Deployer wallet private key used by `script/Deploy.s.sol` (needs `tQDAY` for gas). |
+| `AEVUM_RPC_URL` | No | `https://rpc-test.qday.info` | QDay Aevum Testnet JSON-RPC endpoint matching `foundry.toml`. |
+
+Environment variable templates across the repo: [`contracts/.env.example`](./contracts/.env.example), [`packages/worker-bot/.env.example`](./packages/worker-bot/.env.example), and [`web/.env.example`](./web/.env.example).
+
 ---
 
-## 12. Testing
+## 14. Testing
 
 Run the full Foundry test suite from `contracts/`:
 
@@ -764,7 +780,22 @@ Verified suite result (**14 tests passed, 0 failed, 0 skipped** across 2 test su
 
 ---
 
-## 13. Security Notes & Known Limitations
+## 15. Safety, Trust and Controls
+
+- **Least-privilege session keys:** Orchestrator agents operate under delegated `Vouch8Vault.SessionPolicy` keys and never receive custody of the principal's treasury wallet or unlimited ERC-20 approvals.
+- **Per-task spending cap (`maxPerTask`):** `Vouch8Vault.spendForEscrow` reverts with `"Exceeds per-task cap"` if any winning bid exceeds `maxPerTask`, proven at exact `+1 wei` boundaries in `Vouch8SecurityTest` and live in `pnpm demo:guardrails`.
+- **Rolling 24-hour daily cap (`dailyLimit`):** `spentInWindow + amount <= dailyLimit` caps cumulative 24-hour spend across tasks and automatically resets after `1 days` (verified in `testDailyLimitBoundaryAndResetAfterOneDay` and `pnpm demo:guardrails`).
+- **Time-bounded session expiry (`expiresAt`):** `spendForEscrow` rejects any key once `block.timestamp > policy.expiresAt` (`"Session expired"`).
+- **Emergency kill-switch (`revokeSession`):** A vault owner can revoke an agent key in one transaction, immediately blocking both further `postTask` calls (`"Unauthorized orchestrator session"`) and open `awardBid` locks (`"Session revoked"`).
+- **Atomic funds locking on `awardBid` only:** Posting a task locks `0 tUSD8`; funds only leave `Vouch8Vault` at `awardBid` after `spendForEscrow` passes session, cap, expiry, and balance checks.
+- **Permissionless 100% SLA timeout refunds:** Once `block.timestamp > deadline`, anyone can call `claimTimeoutRefund` to credit `100%` of `lockedAmount` back to `Vouch8Vault.balances[vaultOwner]` while preventing duplicate claims (`"Task not awarded"`).
+- **Escrow-only reputation writes:** Only `Vouch8Escrow` can call `Vouch8ERC8004Registry.recordSLAOutcome` (`"Only Vouch8Escrow"`), ensuring scores only change from settled (`+15`) or timed-out (`-30`) escrows.
+- **Full on-chain auditability:** Vault, registry, and escrow transitions emit indexed events (`Deposited`, `SessionGranted`, `SessionRevoked`, `SessionSpent`, `TaskPosted`, `BidSubmitted`, `TaskAwarded`, `TaskSettled`, `TaskRefunded`, `ReputationUpdated`) verifiable on the [QDay Aevum Explorer](https://explorer-test.qday.info).
+- **Live guardrail proof & data privacy:** All three breach scenarios (`0.715 tUSD8` blocked, `0.00` leaked) are verified in [`docs/demo-output/guardrails-run.txt`](./docs/demo-output/guardrails-run.txt) and [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md). The web app has **no custom backend server, no database, and no analytics scripts** — only browser `localStorage` (`vouch8_theme`) for theme preference plus JSON-RPC calls to `https://rpc-test.qday.info` (and Google Fonts stylesheets). The local `worker-bot` runs against the same RPC, fetching external URLs or calling `api.anthropic.com` only if an operator explicitly provides `ANTHROPIC_API_KEY`.
+
+---
+
+## 16. Security Notes and Known Limitations
 
 This protocol is deployed on **QDay Aevum Testnet (`44005`) only** and has **not undergone a formal security audit**.
 
@@ -794,7 +825,7 @@ Based strictly on the contract source (`contracts/src/*.sol`):
 
 ---
 
-## Real-World Utility and Business Model
+## 17. Real-World Utility and Business Model
 
 - **Target users:** Agent-framework builders integrating paid external tool/sub-agent execution, and teams running autonomous agent fleets that delegate micro-tasks across third-party workers.
 - **Workflow fit:** Teams deposit a bounded principal once into `Vouch8Vault`, assign narrow per-task and 24-hour session keys to orchestrator agents instead of treasury private keys, gate reverse auctions by `V8ID` identity and `minReputation`, and rely on `Vouch8Escrow` for automatic 100% refunds on SLA timeouts.
@@ -803,21 +834,21 @@ Based strictly on the contract source (`contracts/src/*.sol`):
 
 ---
 
-## Judging Criteria Map
+## 18. Judging Criteria Map
 
 | Criterion | Evidence in Repository |
 | :--- | :--- |
 | **User experience and presentation** | [`web/src/components/LandingPage.tsx`](./web/src/components/LandingPage.tsx), [`web/src/App.tsx`](./web/src/App.tsx) (GSAP simulator, auto-add QDay Aevum network, wallet-scoped execution pipeline, light/dark toggle) |
-| **Demo clarity** | [Section 8 (Demos)](#8-demos), [Live Demo Evidence](#live-demo-evidence-qday-aevum), [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md), `pnpm demo`, `pnpm demo:fail`, `pnpm demo:guardrails` |
+| **Demo clarity** | [Section 9 (Demos)](#9-demos), [Section 10 (Live Demo Evidence)](#10-live-demo-evidence-qday-aevum), [`docs/demo-output/TRANSACTIONS.md`](./docs/demo-output/TRANSACTIONS.md), `pnpm demo`, `pnpm demo:fail`, `pnpm demo:guardrails` |
 | **Documentation** | [`README.md`](./README.md) (architecture diagrams, contract specs, SDK reference, honest limitations) and [`docs/demo-output/`](./docs/demo-output) |
-| **Innovation** | [Section 2 (Confirmation of Payee framing)](#2-how-vouch8-solves-it), [How Vouch8 Uses Platform Primitives](#how-vouch8-uses-platform-primitives), reverse-auction SLA escrow + automated timeout slashing |
+| **Innovation** | [Section 2 (How Vouch8 Solves It)](#2-how-vouch8-solves-it), [Section 5 (Platform Primitives)](#5-how-vouch8-uses-platform-primitives), reverse-auction SLA escrow + automated timeout slashing |
 | **Technical quality** | [`contracts/src/`](./contracts/src), [`contracts/test/Vouch8Security.t.sol`](./contracts/test/Vouch8Security.t.sol) (14 passing Foundry tests under `evm_version = "paris"`), [`packages/sdk/`](./packages/sdk), [`packages/worker-bot/`](./packages/worker-bot) |
-| **Real-world utility** | [Real-World Utility and Business Model](#real-world-utility-and-business-model), [`packages/worker-bot/src/executor.ts`](./packages/worker-bot/src/executor.ts) (pluggable AI/deterministic task execution) |
-| **Safety and trust** | [`contracts/src/Vouch8Vault.sol`](./contracts/src/Vouch8Vault.sol) (`maxPerTask`, 24h `dailyLimit`, `revokeSession`), [`packages/worker-bot/src/guardrails-demo.ts`](./packages/worker-bot/src/guardrails-demo.ts), [Section 13 (Security Notes)](#13-security-notes--known-limitations) |
+| **Real-world utility** | [Section 17 (Real-World Utility and Business Model)](#17-real-world-utility-and-business-model), [`packages/worker-bot/src/executor.ts`](./packages/worker-bot/src/executor.ts) (pluggable AI/deterministic task execution) |
+| **Safety and trust** | [Section 15 (Safety, Trust and Controls)](#15-safety-trust-and-controls), [`contracts/src/Vouch8Vault.sol`](./contracts/src/Vouch8Vault.sol), [`packages/worker-bot/src/guardrails-demo.ts`](./packages/worker-bot/src/guardrails-demo.ts), [Section 16 (Security Notes)](#16-security-notes-and-known-limitations) |
 
 ---
 
-## 14. Roadmap
+## 19. Roadmap
 
 All items below are **planned (not yet implemented)**:
 
@@ -828,7 +859,7 @@ All items below are **planned (not yet implemented)**:
 
 ---
 
-## 15. Repo Layout, Tech Stack, License & Author
+## 20. Repo Layout, Tech Stack, License and Author
 
 ### Repo Layout
 
@@ -846,7 +877,8 @@ vouch8/
 │       ├── Vouch8.t.sol             # Core Foundry lifecycle & guardrail tests (3 tests)
 │       └── Vouch8Security.t.sol     # Authorization, boundary & math tests (11 tests)
 ├── docs/
-│   └── demo-output/                 # Captured QDay Aevum demo logs & verified tx table
+│   ├── demo-output/                 # Captured QDay Aevum demo logs & verified tx table
+│   └── images/                      # README screenshot placeholders (landing, command-center, guardrails)
 ├── packages/
 │   ├── sdk/                         # @vouch8/sdk (Viem client, ABIs, helpers)
 │   │   └── src/{abis,client,index}.ts
@@ -868,15 +900,14 @@ vouch8/
 
 ### Tech Stack
 
-- **Contracts:** Solidity `0.8.24`, OpenZeppelin Contracts, Foundry (`forge` `1.9.0`)
+- **Contracts:** Solidity `^0.8.24` (`evm_version = "paris"`), OpenZeppelin Contracts `v5.0.2`, Foundry (`forge` `1.9.0`)
 - **Network:** QDay Aevum Testnet (Chain ID `44005`)
-- **SDK & Agent Runtime:** TypeScript, `viem`, `tsx`, `picocolors`, optional Anthropic Claude API (`claude-3-5-haiku-20241022`)
-- **Frontend:** React `19`, Vite `8`, Tailwind CSS `4`, `wagmi`, `@tanstack/react-query`, `gsap`
+- **SDK & Agent Runtime:** TypeScript (`^7.0.2` in `@vouch8/sdk`, `^5.7.3` in `@vouch8/worker-bot`), `viem`, `tsx`, `picocolors`, optional Anthropic Claude API (`claude-3-5-haiku-20241022`)
+- **Frontend:** React `19`, Vite `8`, TypeScript `~6.0.3`, Tailwind CSS `4`, `wagmi`, `@tanstack/react-query`, `gsap`
 
 ### License
 
 Released under the [MIT License](./LICENSE).
 
 ### Author
-**Miracle Alajemba** | [GitHub](https://github.com/Miracle-Alajemba) | [X](https://x.com/miraclealajemba) | [LinkedIn](https://linkedin.com/in/miracle-alajemba)
-
+**Miracle Alajemba** | [GitHub](https://github.com/Miracle-Alajemba) | [X](https://x.com/miraclealajemba) | [LinkedIn](https://linkedin.com/in/miraclealajemba)

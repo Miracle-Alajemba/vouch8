@@ -324,8 +324,8 @@ export function LandingPage({
       {/* ================================================================= */}
       {/* ====================== HERO + LIVE TASK FLOW ==================== */}
       {/* ================================================================= */}
-      <section className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24 lg:pt-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <section className="relative mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 sm:pt-14 sm:pb-24 lg:pt-20">
+        <div className="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left Column */}
           <div className="text-center lg:col-span-6 lg:text-left">
             <div className="hero-stagger inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-gray-600 dark:border-[#1F2937] dark:bg-[#111827] dark:text-gray-300">
@@ -333,21 +333,24 @@ export function LandingPage({
               <span>QDay Aevum Testnet · Chain 44005</span>
             </div>
 
-            <h1 className="hero-stagger font-display mt-5 text-[36px] leading-[1.08] font-bold tracking-[-0.035em] text-gray-900 sm:text-5xl lg:text-[56px] dark:text-white">
-              Spend caps and escrow for{" "}
-              <span className="text-emerald-600 dark:text-emerald-400">AI agents</span>
+            <h1 className="hero-stagger font-display mx-auto mt-3.5 max-w-xl text-balance text-[28px] leading-[1.12] font-bold tracking-[-0.03em] text-gray-900 sm:mt-5 sm:text-[40px] lg:mx-0 lg:max-w-none lg:text-[44px] xl:text-[48px] dark:text-white">
+              Let AI agents{" "}
+              <span className="text-emerald-600 dark:text-emerald-400">pay for work</span>{" "}
+              without giving them unlimited access to your funds.
             </h1>
 
-            <p className="hero-stagger mx-auto mt-4 max-w-xl text-base leading-relaxed text-gray-600 lg:mx-0 dark:text-gray-400">
-              Fund a vault in <span className="font-medium text-gray-900 dark:text-white">tUSD8</span>, assign
-              per-task limits to agent keys, let verified workers bid down prices, and recover funds automatically if a
-              deadline expires.
+            <p className="hero-stagger mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-gray-600 sm:mt-4 sm:text-base dark:text-gray-400">
+              Set spending limits, let workers compete for tasks, and get your funds back if a deadline is missed.
             </p>
 
-            <div className="hero-stagger mx-auto mt-7 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center lg:mx-0 lg:justify-start">
+            <p className="hero-stagger mx-auto mt-2.5 max-w-xl text-xs font-medium text-gray-500 sm:mt-3 sm:text-sm dark:text-gray-400">
+              Built for teams that use AI agents to hire workers or pay for tasks.
+            </p>
+
+            <div className="hero-stagger mx-auto mt-5 grid w-full max-w-sm grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-3 lg:mx-0 lg:justify-start">
               <button
                 onClick={onLaunchApp}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98]"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-[0.98] sm:px-6"
               >
                 <span>Launch App</span>
                 <span>→</span>
@@ -356,7 +359,7 @@ export function LandingPage({
                 href={`https://explorer-test.qday.info/address/${VOUCH8_ADDRESSES.escrow}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-5 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 dark:border-[#1F2937] dark:bg-[#111827] dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-800"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 sm:px-5 dark:border-[#1F2937] dark:bg-[#111827] dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-800"
               >
                 <span>View Contracts</span>
                 <span>↗</span>
@@ -364,7 +367,7 @@ export function LandingPage({
             </div>
 
             {/* Live Metrics Strip */}
-            <div className="hero-stagger mt-8 grid grid-cols-3 divide-x divide-[#E5E7EB] rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-left dark:divide-[#1F2937] dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="hero-stagger mt-6 grid grid-cols-3 divide-x divide-[#E5E7EB] rounded-xl border border-[#E5E7EB] bg-white p-3 text-left sm:mt-8 sm:p-3.5 dark:divide-[#1F2937] dark:border-[#1F2937] dark:bg-[#111827]">
               <div className="pr-3">
                 <div className="text-[11px] font-medium text-gray-400">Vault Balance</div>
                 <div className="font-mono-num mt-0.5 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
