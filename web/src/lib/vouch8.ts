@@ -68,9 +68,6 @@ export async function addOrSwitchQDayAevum(provider?: Eip1193Provider | null): P
 
 export const TUSD8_ADDRESS = "0x456569838f1d43009A91ebA4263147Afd7233483" as const;
 
-export const TUSD8_FAUCET_URL: string =
-  import.meta.env.VITE_TUSD8_FAUCET_URL || "<QDAY_FAUCET_URL>";
-
 export const VOUCH8_ADDRESSES = {
   registry: (import.meta.env.VITE_REGISTRY_ADDRESS || "0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746") as `0x${string}`,
   escrow: (import.meta.env.VITE_ESCROW_ADDRESS || "0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De") as `0x${string}`,

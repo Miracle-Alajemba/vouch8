@@ -14,7 +14,3 @@ dist/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
-
-# Faucet runtime
-.faucet-cooldowns.json
-*.faucet-cooldowns.json

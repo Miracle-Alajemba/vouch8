@@ -16,7 +16,6 @@ import {
   addOrSwitchQDayAevum,
   type Eip1193Provider,
   TUSD8_ADDRESS,
-  TUSD8_FAUCET_URL,
   VOUCH8_ADDRESSES,
   ERC20_ABI,
   VAULT_ABI,
@@ -802,20 +801,6 @@ export default function App() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {/* Official QDay Faucet Link */}
-              <a
-                href={TUSD8_FAUCET_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
-                title="Open the official QDay faucet in a new tab"
-              >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                </svg>
-                <span>Get test tUSD8 (QDay faucet)</span>
-              </a>
-
               <button
                 onClick={() => setView("landing")}
                 className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -1058,7 +1043,7 @@ export default function App() {
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 max-w-xl leading-relaxed">
-                      Your Vouch8 Vault currently holds 0.00 tUSD8. Claim test tUSD8 from the official QDay faucet (and ensure your wallet has tQDAY for gas), then refresh your balance and deposit into the vault.
+                      Your vault is empty. You need testnet tUSD8 and a little tQDAY for gas on QDay Aevum (Chain ID 44005), then deposit into the vault.
                     </p>
                   </div>
                 </div>
@@ -1072,17 +1057,6 @@ export default function App() {
                   >
                     {isRefreshingBalances ? "Refreshing..." : "Refresh balance"}
                   </button>
-                  <a
-                    href={TUSD8_FAUCET_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                    <span>Get test tUSD8 (QDay faucet)</span>
-                  </a>
                 </div>
               </div>
             </section>
@@ -1164,26 +1138,18 @@ export default function App() {
                     </div>
 
                     {walletTusd8 !== undefined && walletTusd8 === 0n && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 p-2 text-xs text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
-                        <span>Need funds to deposit?</span>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            disabled={!isConnected || isRefreshingBalances}
-                            onClick={() => void handleRefreshBalances()}
-                            className="font-medium hover:underline disabled:opacity-50"
-                          >
-                            {isRefreshingBalances ? "Refreshing..." : "Refresh balance"}
-                          </button>
-                          <a
-                            href={TUSD8_FAUCET_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold underline hover:text-emerald-950 dark:hover:text-emerald-100"
-                          >
-                            Get test tUSD8 (QDay faucet)
-                          </a>
-                        </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 p-2.5 text-xs text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+                        <span>
+                          Your vault is empty. You need testnet tUSD8 and a little tQDAY for gas on QDay Aevum (Chain ID 44005), then deposit into the vault.
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!isConnected || isRefreshingBalances}
+                          onClick={() => void handleRefreshBalances()}
+                          className="shrink-0 font-medium hover:underline disabled:opacity-50"
+                        >
+                          {isRefreshingBalances ? "Refreshing..." : "Refresh balance"}
+                        </button>
                       </div>
                     )}
                   </div>

@@ -231,7 +231,7 @@ Set `WORKER_PRIVATE_KEY` (funded with `tQDAY` and `tUSD8`) and optionally `ORCHE
 cp web/.env.example web/.env.local
 ```
 
-Set `VITE_TUSD8_FAUCET_URL` to the official QDay faucet URL and keep the `VITE_*` contract addresses.
+Keep the `VITE_*` contract addresses in `web/.env.local`.
 
 **Contracts (`contracts/.env`, only needed if redeploying contracts):**
 
@@ -241,14 +241,15 @@ cp contracts/.env.example contracts/.env
 
 Set `PRIVATE_KEY` before running `forge script script/Deploy.s.sol --rpc-url aevum --broadcast`.
 
-### 3. Claim Test `tUSD8` and Gas (`tQDAY`)
+### 3. Fund Test `tUSD8` and Gas (`tQDAY`)
+
+You need testnet `tUSD8` (`0x456569838f1d43009A91ebA4263147Afd7233483`) and a little `tQDAY` for gas on QDay Aevum, available through the QDay Aevum Builder Challenge testnet faucet.
 
 ```bash
 pnpm --filter web dev
 ```
 
-1. Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (the app automatically prompts to add/switch to Chain ID `44005`), click **Get test tUSD8 (QDay faucet)** (`<QDAY_FAUCET_URL>`) to claim `tUSD8`, then click **Refresh balance** (or wait up to 15s for automatic balance polling while both wallet and vault balances are `0`).
-2. Make sure your wallet also holds native `tQDAY` for transaction gas on Chain ID `44005` — if the `tUSD8` faucet does not include gas, request `tQDAY` from `<QDAY_GAS_FAUCET_URL>`.
+Open the local URL shown by Vite, click **Launch App** -> **Connect Wallet** (the app automatically prompts to add/switch to Chain ID `44005`), then click **Refresh balance** (or wait up to 15s for automatic balance polling while both wallet and vault balances are `0`).
 
 ### 4. Run the End-to-End Agent Demo
 
@@ -602,9 +603,9 @@ const agent = new WorkerAgent(loadConfig(), customExecutor);
 
 ### Features ([`web/src/App.tsx`](./web/src/App.tsx), [`web/src/components/LandingPage.tsx`](./web/src/components/LandingPage.tsx))
 
-- **Interactive Landing Page:** GSAP-animated protocol simulator (`Settled` vs `Timed out` states), 4-step interactive lifecycle inspector, 3-contract overview, deployed contract copy buttons, a two-step **Need testnet funds?** guide (`tUSD8` faucet + `tQDAY` gas), and light/dark theme toggle.
+- **Interactive Landing Page:** GSAP-animated protocol simulator (`Settled` vs `Timed out` states), 4-step interactive lifecycle inspector, 3-contract overview, deployed contract copy buttons, a **Need testnet funds?** note, and light/dark theme toggle.
 - **Auto-Add & Switch QDay Aevum Network ([`web/src/lib/vouch8.ts`](./web/src/lib/vouch8.ts)):** Automatically prompts wallets not yet on Chain ID `44005` via EIP-3085 `wallet_addEthereumChain` + `wallet_switchEthereumChain` on connect and before transactions.
-- **External QDay Faucet & Balance Refresh:** Every **Get test tUSD8 (QDay faucet)** link opens `TUSD8_FAUCET_URL` (`VITE_TUSD8_FAUCET_URL`) in a new tab. After returning from the faucet, click **Refresh balance** or rely on automatic 15-second polling while wallet and vault balances are both `0`.
+- **Testnet Funds & Balance Refresh:** You need testnet `tUSD8` (`0x456569838f1d43009A91ebA4263147Afd7233483`) and a little `tQDAY` for gas on QDay Aevum, available through the QDay Aevum Builder Challenge testnet faucet. After funding your wallet, click **Refresh balance** or rely on automatic 15-second polling while wallet and vault balances are both `0`.
 - **Command Center Dashboard:** Live `tUSD8` and `tQDAY` balances, `Vouch8Vault` deposit/withdraw, `grantSession` form + 1-click `revokeSession` kill-switch, `V8ID` identity registration, full `Vouch8Escrow` task workflow (`postTask`, `submitBid`, `awardBid`, `settleTask`, `claimTimeoutRefund`), and an activity feed with explorer links.
 
 ### Running Locally
@@ -620,7 +621,6 @@ pnpm build:web
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `VITE_TUSD8_FAUCET_URL` | No | `<QDAY_FAUCET_URL>` | Official QDay faucet URL opened in a new tab by **Get test tUSD8 (QDay faucet)** buttons. |
 | `VITE_REGISTRY_ADDRESS` | No | `0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746` | Client `Vouch8ERC8004Registry` address. |
 | `VITE_ESCROW_ADDRESS` | No | `0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De` | Client `Vouch8Escrow` address. |
 | `VITE_VAULT_ADDRESS` | No | `0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820` | Client `Vouch8Vault` address. |
@@ -714,7 +714,7 @@ vouch8/
 │   └── src/
 │       ├── App.tsx                  # Wallet/Aevum auto-add & Command Center dashboard
 │       ├── components/{LandingPage,Vouch8Logo}.tsx
-│       ├── lib/vouch8.ts            # QDay Aevum chain, faucet URL & EIP-3085 auto-add helper
+│       ├── lib/vouch8.ts            # QDay Aevum chain & EIP-3085 auto-add helper
 │       └── main.tsx
 ├── package.json                     # Workspace scripts (demo, demo:fail, worker, orchestrator, build:sdk, build:web)
 ├── pnpm-workspace.yaml
