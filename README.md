@@ -17,11 +17,10 @@
 
 ### Screenshots
 
-<!-- ![Vouch8 Landing Page](./docs/images/landing.png) -->
-<!-- ![Vouch8 Command Center Dashboard](./docs/images/command-center.png) -->
-<!-- ![Vouch8 Guardrails Demo Output](./docs/images/guardrails.png) -->
+![Vouch8 Landing Page](./docs/images/landing.png)
+![Vouch8 Command Center Dashboard](./docs/images/command-center.png)
+![Vouch8 Guardrails Demo Output](./docs/images/guardrails.png)
 
-*(Placeholder directory created at [`docs/images/`](./docs/images/README.md) — add `landing.png`, `command-center.png`, and `guardrails.png`, then uncomment the three image tags above.)*
 
 **Why it matters (QDay Aevum Builder Challenge — Confirmation of Payee):**
 - **Verify the counterparty before funds lock:** Workers must hold an active ERC-8004 `V8ID` identity NFT and clear the task's on-chain `minReputation` floor inside `Vouch8Escrow.submitBid`.
