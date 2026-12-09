@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Contracts (last updated v5.7.0) (access/manager/AccessManager.sol)
+// OpenZeppelin Contracts (last updated v5.0.0) (access/manager/AccessManager.sol)
 
-pragma solidity ^0.8.31;
+pragma solidity ^0.8.20;
 
+import {IAccessManager} from "./IAccessManager.sol";
+import {IAccessManaged} from "./IAccessManaged.sol";
 import {Address} from "../../utils/Address.sol";
 import {Context} from "../../utils/Context.sol";
-import {Hashes} from "../../utils/cryptography/Hashes.sol";
-import {Math} from "../../utils/math/Math.sol";
 import {Multicall} from "../../utils/Multicall.sol";
-import {TransientSlot} from "../../utils/TransientSlot.sol";
+import {Math} from "../../utils/math/Math.sol";
 import {Time} from "../../utils/types/Time.sol";
-import {IAccessManaged} from "./IAccessManaged.sol";
-import {IAccessManager} from "./IAccessManager.sol";
 
 /**
  * @dev AccessManager is a central contract to store the permissions of a system.
@@ -57,16 +55,11 @@ import {IAccessManager} from "./IAccessManager.sol";
  * will be {AccessManager} itself.
  *
  * WARNING: When granting permissions over an {Ownable} or {AccessControl} contract to an {AccessManager}, be very
- * mindful of the danger associated with functions such as {Ownable-renounceOwnership} or
- * {AccessControl-renounceRole}.
- *
- * WARNING: The `setAuthority(address)` reservation described in {canCall} covers the selector {execute} is called
- * with. A target that delegatecalls into itself (e.g. {Multicall}) can reach {AccessManaged-setAuthority} from any
- * other allowed selector, bypassing `ADMIN_ROLE` and the target admin delay.
+ * mindful of the danger associated with functions such as {{Ownable-renounceOwnership}} or
+ * {{AccessControl-renounceRole}}.
  */
 contract AccessManager is Context, Multicall, IAccessManager {
     using Time for *;
-    using TransientSlot for *;
 
     // Structure that stores the details for a target contract.
     struct TargetConfig {
@@ -75,7 +68,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
         bool closed;
     }
 
-    // Structure that stores the details for a role/account pair. This structure fits into a single slot.
+    // Structure that stores the details for a role/account pair. This structures fit into a single slot.
     struct Access {
         // Timepoint at which the user gets the permission.
         // If this is either 0 or in the future, then the role permission is not available.
@@ -104,15 +97,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
         uint32 nonce;
     }
 
-    /**
-     * @dev The identifier of the admin role. Required to perform most configuration operations including
-     * other roles' management and target restrictions.
-     */
     uint64 public constant ADMIN_ROLE = type(uint64).min; // 0
-
-    /**
-     * @dev The identifier of the public role. Automatically granted to all addresses with no delay.
-     */
     uint64 public constant PUBLIC_ROLE = type(uint64).max; // 2**64-1
 
     mapping(address target => TargetConfig mode) private _targets;
@@ -120,12 +105,12 @@ contract AccessManager is Context, Multicall, IAccessManager {
     mapping(bytes32 operationId => Schedule) private _schedules;
 
     // Used to identify operations that are currently being executed via {execute}.
-    /// @custom:oz-retyped-from bytes32
-    TransientSlot.TBytes32 private _executionId;
+    // This should be transient storage when supported by the EVM.
+    bytes32 private _executionId;
 
     /**
-     * @dev Check that the caller is authorized to perform the operation.
-     * See {AccessManager} description for a detailed breakdown of the authorization logic.
+     * @dev Check that the caller is authorized to perform the operation, following the restrictions encoded in
+     * {_getAdminRestrictions}.
      */
     modifier onlyAuthorized() {
         _checkAuthorized();
@@ -133,7 +118,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
     }
 
     constructor(address initialAdmin) {
-        require(initialAdmin != address(0), AccessManagerInvalidInitialAdmin(address(0)));
+        if (initialAdmin == address(0)) {
+            revert AccessManagerInvalidInitialAdmin(address(0));
+        }
 
         // admin is active immediately and without any execution delay.
         _grantRole(ADMIN_ROLE, initialAdmin, 0, 0);
@@ -152,11 +139,6 @@ contract AccessManager is Context, Multicall, IAccessManager {
             // Caller is AccessManager, this means the call was sent through {execute} and it already checked
             // permissions. We verify that the call "identifier", which is set during {execute}, is correct.
             return (_isExecuting(target, selector), 0);
-        } else if (selector == IAccessManaged.setAuthority.selector) {
-            (bool isAdmin, uint32 executionDelay) = hasRole(ADMIN_ROLE, caller);
-            uint32 adminDelay = getTargetAdminDelay(target);
-            uint32 setAuthorityDelay = uint32(Math.max(executionDelay, adminDelay));
-            return isAdmin ? (setAuthorityDelay == 0, setAuthorityDelay) : (false, 0);
         } else {
             uint64 roleId = getTargetFunctionRole(target, selector);
             (bool isMember, uint32 currentDelay) = hasRole(roleId, caller);
@@ -233,7 +215,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
     // =============================================== ROLE MANAGEMENT ===============================================
     /// @inheritdoc IAccessManager
     function labelRole(uint64 roleId, string calldata label) public virtual onlyAuthorized {
-        require(roleId != ADMIN_ROLE && roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == ADMIN_ROLE || roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
         emit RoleLabel(roleId, label);
     }
 
@@ -249,7 +233,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
 
     /// @inheritdoc IAccessManager
     function renounceRole(uint64 roleId, address callerConfirmation) public virtual {
-        require(callerConfirmation == _msgSender(), AccessManagerBadConfirmation());
+        if (callerConfirmation != _msgSender()) {
+            revert AccessManagerBadConfirmation();
+        }
         _revokeRole(roleId, callerConfirmation);
     }
 
@@ -279,7 +265,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
         uint32 grantDelay,
         uint32 executionDelay
     ) internal virtual returns (bool) {
-        require(roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
 
         bool newMember = _roles[roleId].members[account].since == 0;
         uint48 since;
@@ -307,7 +295,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * Emits a {RoleRevoked} event if the account had the role.
      */
     function _revokeRole(uint64 roleId, address account) internal virtual returns (bool) {
-        require(roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
 
         if (_roles[roleId].members[account].since == 0) {
             return false;
@@ -325,10 +315,12 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * Emits a {RoleAdminChanged} event.
      *
      * NOTE: Setting the admin role as the `PUBLIC_ROLE` is allowed, but it will effectively allow
-     * anyone to grant or revoke such role.
+     * anyone to set grant or revoke such role.
      */
     function _setRoleAdmin(uint64 roleId, uint64 admin) internal virtual {
-        require(roleId != ADMIN_ROLE && roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == ADMIN_ROLE || roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
 
         _roles[roleId].admin = admin;
 
@@ -344,7 +336,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * anyone to cancel any scheduled operation for such role.
      */
     function _setRoleGuardian(uint64 roleId, uint64 guardian) internal virtual {
-        require(roleId != ADMIN_ROLE && roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == ADMIN_ROLE || roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
 
         _roles[roleId].guardian = guardian;
 
@@ -357,7 +351,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * Emits a {RoleGrantDelayChanged} event.
      */
     function _setGrantDelay(uint64 roleId, uint32 newDelay) internal virtual {
-        require(roleId != PUBLIC_ROLE, AccessManagerLockedRole(roleId));
+        if (roleId == PUBLIC_ROLE) {
+            revert AccessManagerLockedRole(roleId);
+        }
 
         uint48 effect;
         (_roles[roleId].grantDelay, effect) = _roles[roleId].grantDelay.withUpdate(newDelay, minSetback());
@@ -383,9 +379,6 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * Emits a {TargetFunctionRoleUpdated} event.
      */
     function _setTargetFunctionRole(address target, bytes4 selector, uint64 roleId) internal virtual {
-        // Prevent updating authority using an execute call, instead only allow it through updateAuthority to
-        // ensure the proper delay and admin restrictions are applied.
-        require(selector != IAccessManaged.setAuthority.selector, AccessManagerLockedFunction(selector));
         _targets[target].allowedRoles[selector] = roleId;
         emit TargetFunctionRoleUpdated(target, selector, roleId);
     }
@@ -419,6 +412,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * Emits a {TargetClosed} event.
      */
     function _setTargetClosed(address target, bool closed) internal virtual {
+        if (target == address(this)) {
+            revert AccessManagerLockedAccount(target);
+        }
         _targets[target].closed = closed;
         emit TargetClosed(target, closed);
     }
@@ -448,7 +444,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
 
         uint48 minWhen = Time.timestamp() + setback;
 
-        // If call with delay is not authorized, or if requested timing is too soon, revert
+        // if call with delay is not authorized, or if requested timing is too soon
         if (setback == 0 || (when > 0 && when < minWhen)) {
             revert AccessManagerUnauthorizedCall(caller, target, _checkSelector(data));
         }
@@ -474,12 +470,13 @@ contract AccessManager is Context, Multicall, IAccessManager {
 
     /**
      * @dev Reverts if the operation is currently scheduled and has not expired.
-     *
-     * NOTE: This function was introduced due to stack too deep errors in schedule.
+     * (Note: This function was introduced due to stack too deep errors in schedule.)
      */
     function _checkNotScheduled(bytes32 operationId) private view {
         uint48 prevTimepoint = _schedules[operationId].timepoint;
-        require(prevTimepoint == 0 || _isExpired(prevTimepoint), AccessManagerAlreadyScheduled(operationId));
+        if (prevTimepoint != 0 && !_isExpired(prevTimepoint)) {
+            revert AccessManagerAlreadyScheduled(operationId);
+        }
     }
 
     /// @inheritdoc IAccessManager
@@ -492,7 +489,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
         // Fetch restrictions that apply to the caller on the targeted function
         (bool immediate, uint32 setback) = _canCallExtended(caller, target, data);
 
-        // If call is not authorized, revert
+        // If caller is not authorised, revert
         if (!immediate && setback == 0) {
             revert AccessManagerUnauthorizedCall(caller, target, _checkSelector(data));
         }
@@ -507,14 +504,14 @@ contract AccessManager is Context, Multicall, IAccessManager {
         }
 
         // Mark the target and selector as authorised
-        bytes32 executionIdBefore = _executionId.tload();
-        _executionId.tstore(_hashExecutionId(target, _checkSelector(data)));
+        bytes32 executionIdBefore = _executionId;
+        _executionId = _hashExecutionId(target, _checkSelector(data));
 
         // Perform call
         Address.functionCallWithValue(target, data, msg.value);
 
         // Reset execute identifier
-        _executionId.tstore(executionIdBefore);
+        _executionId = executionIdBefore;
 
         return nonce;
     }
@@ -527,8 +524,13 @@ contract AccessManager is Context, Multicall, IAccessManager {
         bytes32 operationId = hashOperation(caller, target, data);
         if (_schedules[operationId].timepoint == 0) {
             revert AccessManagerNotScheduled(operationId);
-        } else if (!_canCancel(caller, target, data)) {
-            revert AccessManagerUnauthorizedCancel(msgsender, caller, target, selector);
+        } else if (caller != msgsender) {
+            // calls can only be canceled by the account that scheduled them, a global admin, or by a guardian of the required role.
+            (bool isAdmin, ) = hasRole(ADMIN_ROLE, msgsender);
+            (bool isGuardian, ) = hasRole(getRoleGuardian(getTargetFunctionRole(target, selector)), msgsender);
+            if (!isAdmin && !isGuardian) {
+                revert AccessManagerUnauthorizedCancel(msgsender, caller, target, selector);
+            }
         }
 
         delete _schedules[operationId].timepoint; // reset the timepoint, keep the nonce
@@ -541,10 +543,9 @@ contract AccessManager is Context, Multicall, IAccessManager {
     /// @inheritdoc IAccessManager
     function consumeScheduledOp(address caller, bytes calldata data) public virtual {
         address target = _msgSender();
-        require(
-            IAccessManaged(target).isConsumingScheduledOp() == IAccessManaged.isConsumingScheduledOp.selector,
-            AccessManagerUnauthorizedConsume(target)
-        );
+        if (IAccessManaged(target).isConsumingScheduledOp() != IAccessManaged.isConsumingScheduledOp.selector) {
+            revert AccessManagerUnauthorizedConsume(target);
+        }
         _consumeScheduledOp(hashOperation(caller, target, data));
     }
 
@@ -584,9 +585,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
 
     // ================================================= ADMIN LOGIC ==================================================
     /**
-     * @dev Check if the current call is authorized according to admin and roles logic.
-     *
-     * WARNING: Carefully review the considerations of {AccessManaged-restricted} since they apply to this modifier.
+     * @dev Check if the current call is authorized according to admin logic.
      */
     function _checkAuthorized() private {
         address caller = _msgSender();
@@ -611,7 +610,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
      */
     function _getAdminRestrictions(
         bytes calldata data
-    ) private view returns (bool adminRestricted, uint64 roleAdminId, uint32 executionDelay) {
+    ) private view returns (bool restricted, uint64 roleAdminId, uint32 executionDelay) {
         if (data.length < 4) {
             return (false, 0, 0);
         }
@@ -648,7 +647,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
             return (true, getRoleAdmin(roleId), 0);
         }
 
-        return (false, getTargetFunctionRole(address(this), selector), 0);
+        return (false, 0, 0);
     }
 
     // =================================================== HELPERS ====================================================
@@ -673,7 +672,7 @@ contract AccessManager is Context, Multicall, IAccessManager {
     }
 
     /**
-     * @dev A version of {canCall} that checks for restrictions in this contract.
+     * @dev A version of {canCall} that checks for admin restrictions in this contract.
      */
     function _canCallSelf(address caller, bytes calldata data) private view returns (bool immediate, uint32 delay) {
         if (data.length < 4) {
@@ -686,10 +685,8 @@ contract AccessManager is Context, Multicall, IAccessManager {
             return (_isExecuting(address(this), _checkSelector(data)), 0);
         }
 
-        (bool adminRestricted, uint64 roleId, uint32 operationDelay) = _getAdminRestrictions(data);
-
-        // isTargetClosed apply to non-admin-restricted function
-        if (!adminRestricted && isTargetClosed(address(this))) {
+        (bool enabled, uint64 roleId, uint32 operationDelay) = _getAdminRestrictions(data);
+        if (!enabled) {
             return (false, 0);
         }
 
@@ -704,41 +701,10 @@ contract AccessManager is Context, Multicall, IAccessManager {
     }
 
     /**
-     * @dev Returns true if a scheduled operation can be canceled by the caller.
-     */
-    function _canCancel(address caller, address target, bytes calldata data) internal view virtual returns (bool) {
-        address msgsender = _msgSender();
-
-        // caller can cancel if they are the msg.sender of the scheduled operation
-        if (caller == msgsender) {
-            return true;
-        }
-
-        // admins can cancel any operation, and guardians of the target function's role can cancel it
-        (bool isAdmin, ) = hasRole(ADMIN_ROLE, msgsender);
-        (bool isGuardian, ) = hasRole(getRoleGuardian(getTargetFunctionRole(target, _checkSelector(data))), msgsender);
-        if (isAdmin || isGuardian) {
-            return true;
-        }
-
-        // if the target is this AccessManager and the call matches an admin-restricted function, allow members
-        // of the admin role returned by _getAdminRestrictions to cancel. ADMIN_ROLE was already checked above.
-        if (target == address(this)) {
-            (bool adminRestricted, uint64 roleId, ) = _getAdminRestrictions(data);
-            if (adminRestricted && roleId != ADMIN_ROLE) {
-                (bool inRole, ) = hasRole(roleId, msgsender);
-                return inRole;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * @dev Returns true if a call with `target` and `selector` is being executed via {executed}.
      */
     function _isExecuting(address target, bytes4 selector) private view returns (bool) {
-        return _executionId.tload() == _hashExecutionId(target, selector);
+        return _executionId == _hashExecutionId(target, selector);
     }
 
     /**
@@ -759,6 +725,6 @@ contract AccessManager is Context, Multicall, IAccessManager {
      * @dev Hashing function for execute protection
      */
     function _hashExecutionId(address target, bytes4 selector) private pure returns (bytes32) {
-        return Hashes.efficientKeccak256(bytes32(uint256(uint160(target))), selector);
+        return keccak256(abi.encode(target, selector));
     }
 }

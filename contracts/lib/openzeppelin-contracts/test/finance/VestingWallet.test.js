@@ -1,104 +1,69 @@
-import { network } from 'hardhat';
-import { expect } from 'chai';
-import { min } from '../helpers/math';
-import { envSetup, shouldBehaveLikeVesting } from './VestingWallet.behavior';
-import { shouldBehaveLikeERC6372 } from '../governance/utils/ERC6372.behavior';
+const { constants, expectEvent, time } = require('@openzeppelin/test-helpers');
+const { web3 } = require('@openzeppelin/test-helpers/src/setup');
+const { expect } = require('chai');
+const { BNmin } = require('../helpers/math');
+const { expectRevertCustomError } = require('../helpers/customError');
 
-const connection = await network.create();
-const {
-  ethers,
-  helpers: { time },
-  networkHelpers: { loadFixture },
-} = connection;
+const VestingWallet = artifacts.require('VestingWallet');
+const ERC20 = artifacts.require('$ERC20');
 
-for (const { clock, contractName, withCliff } of [
-  { clock: 'timestamp', contractName: 'VestingWallet' },
-  { clock: 'timestamp', contractName: '$VestingWalletCliff', withCliff: true },
-  { clock: 'blockNumber', contractName: '$VestingWalletBlockNumberMock' },
-  { clock: 'blockNumber', contractName: '$VestingWalletCliffBlockNumberMock', withCliff: true },
-]) {
-  async function fixture() {
-    const amount = ethers.parseEther('100');
-    const duration = 10_000n;
-    const start = (await time.clock[clock]()) + 100n;
-    const cliffDuration = withCliff ? 2_500n : undefined;
-    const cliff = withCliff ? start + cliffDuration : undefined;
+const { shouldBehaveLikeVesting } = require('./VestingWallet.behavior');
 
-    const [sender, beneficiary] = await ethers.getSigners();
-    const mock = await ethers.deployContract(
-      contractName,
-      [beneficiary, start, duration, cliffDuration].filter(Boolean),
+contract('VestingWallet', function (accounts) {
+  const [sender, beneficiary] = accounts;
+
+  const amount = web3.utils.toBN(web3.utils.toWei('100'));
+  const duration = web3.utils.toBN(4 * 365 * 86400); // 4 years
+
+  beforeEach(async function () {
+    this.start = (await time.latest()).addn(3600); // in 1 hour
+    this.mock = await VestingWallet.new(beneficiary, this.start, duration);
+  });
+
+  it('rejects zero address for beneficiary', async function () {
+    await expectRevertCustomError(
+      VestingWallet.new(constants.ZERO_ADDRESS, this.start, duration),
+      'OwnableInvalidOwner',
+      [constants.ZERO_ADDRESS],
     );
+  });
 
-    const token = await ethers.deployContract('$ERC20', ['Name', 'Symbol']);
-    await token.$_mint(mock, amount);
-    await sender.sendTransaction({ to: mock, value: amount });
+  it('check vesting contract', async function () {
+    expect(await this.mock.owner()).to.be.equal(beneficiary);
+    expect(await this.mock.start()).to.be.bignumber.equal(this.start);
+    expect(await this.mock.duration()).to.be.bignumber.equal(duration);
+    expect(await this.mock.end()).to.be.bignumber.equal(this.start.add(duration));
+  });
 
-    const env = await envSetup(connection, mock, beneficiary, token);
-
-    const schedule = Array.from({ length: 64 }, (_, i) => (BigInt(i) * duration) / 60n + start);
-    const vestingFn = timestamp =>
-      min(amount, withCliff && timestamp < cliff ? 0n : (amount * (timestamp - start)) / duration);
-
-    return { mock, duration, start, beneficiary, cliff, cliffDuration, schedule, vestingFn, env };
-  }
-
-  describe(contractName, function () {
+  describe('vesting schedule', function () {
     beforeEach(async function () {
-      Object.assign(this, connection, await loadFixture(fixture));
+      this.schedule = Array(64)
+        .fill()
+        .map((_, i) => web3.utils.toBN(i).mul(duration).divn(60).add(this.start));
+      this.vestingFn = timestamp => BNmin(amount, amount.mul(timestamp.sub(this.start)).div(duration));
     });
 
-    if (withCliff) {
-      it('rejects a larger cliff than vesting duration', async function () {
-        await expect(
-          ethers.deployContract(contractName, [this.beneficiary, this.start, this.duration, this.duration + 1n]),
-        )
-          .revertedWithCustomError(this.mock, 'InvalidCliffDuration')
-          .withArgs(this.duration + 1n, this.duration);
-      });
-    }
-
-    it('rejects zero address for beneficiary', async function () {
-      await expect(
-        ethers.deployContract(
-          contractName,
-          [ethers.ZeroAddress, this.start, this.duration, this.cliffDuration].filter(Boolean),
-        ),
-      )
-        .revertedWithCustomError(this.mock, 'OwnableInvalidOwner')
-        .withArgs(ethers.ZeroAddress);
-    });
-
-    it('check vesting contract', async function () {
-      expect(await this.mock.owner()).to.equal(this.beneficiary);
-      expect(await this.mock.start()).to.equal(this.start);
-      expect(await this.mock.duration()).to.equal(this.duration);
-      expect(await this.mock.end()).to.equal(this.start + this.duration);
-      if (withCliff) {
-        expect(await this.mock.cliff()).to.equal(this.cliff);
-      }
-    });
-
-    describe('ERC-6372 clock', function () {
-      shouldBehaveLikeERC6372(clock);
-    });
-
-    describe('vesting schedule', function () {
-      describe('Eth vesting', function () {
-        beforeEach(async function () {
-          Object.assign(this, this.env.eth);
-        });
-
-        shouldBehaveLikeVesting(clock);
+    describe('Eth vesting', function () {
+      beforeEach(async function () {
+        await web3.eth.sendTransaction({ from: sender, to: this.mock.address, value: amount });
+        this.getBalance = account => web3.eth.getBalance(account).then(web3.utils.toBN);
+        this.checkRelease = () => {};
       });
 
-      describe('ERC20 vesting', function () {
-        beforeEach(async function () {
-          Object.assign(this, this.env.token);
-        });
+      shouldBehaveLikeVesting(beneficiary);
+    });
 
-        shouldBehaveLikeVesting(clock);
+    describe('ERC20 vesting', function () {
+      beforeEach(async function () {
+        this.token = await ERC20.new('Name', 'Symbol');
+        this.getBalance = account => this.token.balanceOf(account);
+        this.checkRelease = (receipt, to, value) =>
+          expectEvent.inTransaction(receipt.tx, this.token, 'Transfer', { from: this.mock.address, to, value });
+
+        await this.token.$_mint(this.mock.address, amount);
       });
+
+      shouldBehaveLikeVesting(beneficiary);
     });
   });
-}
+});

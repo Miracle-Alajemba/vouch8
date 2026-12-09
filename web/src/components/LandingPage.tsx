@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { formatUnits } from "viem";
-import { TUSD8_ADDRESS, VOUCH8_ADDRESSES } from "../lib/vouch8";
+import { TUSD8_ADDRESS, TUSD8_FAUCET_URL, VOUCH8_ADDRESSES } from "../lib/vouch8";
 import { Vouch8Monogram } from "./Vouch8Logo";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -948,14 +948,78 @@ export function LandingPage({
             </pre>
           </div>
 
+          {/* Need testnet funds? */}
+          <div className="mt-10 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6 sm:p-8 dark:border-[#1F2937] dark:bg-[#111827]">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="font-display text-lg font-bold tracking-tight text-gray-900 sm:text-xl dark:text-white">
+                  Need testnet funds?
+                </h3>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                  Fund your QDay Aevum (44005) wallet in two quick steps before launching the Command Center.
+                </p>
+              </div>
+              <a
+                href={TUSD8_FAUCET_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+              >
+                <span>Get test tUSD8 (QDay faucet)</span>
+              </a>
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 dark:border-[#1F2937] dark:bg-[#0B0F17]">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  Step 01 · Escrow Token
+                </p>
+                <p className="mt-1.5 text-sm font-semibold text-gray-900 dark:text-white">
+                  Claim test tUSD8
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+                  Open the{" "}
+                  <a
+                    href={TUSD8_FAUCET_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-emerald-600 underline hover:text-emerald-700 dark:text-emerald-400"
+                  >
+                    official QDay faucet
+                  </a>{" "}
+                  to drip test <code className="font-mono">tUSD8</code> (6 decimals) to your wallet address.
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 dark:border-[#1F2937] dark:bg-[#0B0F17]">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  Step 02 · Gas Token
+                </p>
+                <p className="mt-1.5 text-sm font-semibold text-gray-900 dark:text-white">
+                  Ensure tQDAY for gas
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+                  Make sure your wallet also holds native <code className="font-mono">tQDAY</code> for transaction fees (use the{" "}
+                  <a
+                    href="<QDAY_GAS_FAUCET_URL>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-emerald-600 underline hover:text-emerald-700 dark:text-emerald-400"
+                  >
+                    QDay tQDAY gas faucet
+                  </a>{" "}
+                  if the token faucet does not provide gas).
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Launch Banner */}
-          <div className="mt-10 flex flex-col items-center justify-between gap-6 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6 text-center sm:flex-row sm:p-8 sm:text-left dark:border-[#1F2937] dark:bg-[#111827]">
+          <div className="mt-6 flex flex-col items-center justify-between gap-6 rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-6 text-center sm:flex-row sm:p-8 sm:text-left dark:border-[#1F2937] dark:bg-[#111827]">
             <div>
               <h3 className="font-display text-xl font-bold tracking-tight text-gray-900 sm:text-2xl dark:text-white">
                 Try the testnet command center
               </h3>
               <p className="mt-1.5 max-w-xl text-sm text-gray-600 dark:text-gray-400">
-                Claim test tUSD8 from the faucet, fund a vault, grant an agent session key, and inspect live escrows.
+                Claim test tUSD8 from the QDay faucet, fund a vault, grant an agent session key, and inspect live escrows.
               </p>
             </div>
             <button

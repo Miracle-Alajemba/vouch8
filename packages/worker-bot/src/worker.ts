@@ -68,7 +68,7 @@ export class WorkerAgent {
       profile = await withRetry(() => this.client.getAgentProfile(this.workerAddress));
       this.logger.success(`V8ID Passport Minted: @${profile.handle} (ID: ${profile.agentId})`, txHash);
     } else {
-      this.logger.info(`V8ID Active: @${profile.handle} (ID: ${profile.agentId})`);
+      this.logger.info(`Reusing existing V8ID Passport: @${profile.handle} (ID: ${profile.agentId}, Rep: ${profile.reputationScore})`);
     }
 
     this.logger.reputation(profile.reputationScore, profile.reputationScore, "INITIAL READOUT");

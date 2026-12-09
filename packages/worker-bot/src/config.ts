@@ -17,6 +17,14 @@ export interface WorkerBotConfig {
   maxBidsPerHour: number;
   undercutPercent: number;
   pollIntervalMs: number;
+  demoDeposit: bigint;
+  demoDepositFormatted: string;
+  demoBountyBudget: bigint;
+  demoBountyBudgetFormatted: string;
+  demoMaxPerTask: bigint;
+  demoMaxPerTaskFormatted: string;
+  demoDailyLimit: bigint;
+  demoDailyLimitFormatted: string;
   anthropicApiKey?: string;
   failMode: boolean;
   addresses: {
@@ -45,6 +53,16 @@ export function loadConfig(): WorkerBotConfig {
   const maxBidsPerHour = parseInt(process.env.MAX_BIDS_PER_HOUR || "30", 10);
   const pollIntervalMs = parseInt(process.env.POLL_INTERVAL_MS || "3000", 10);
 
+  const demoDepositStr = process.env.DEMO_DEPOSIT || "0.5";
+  const demoBountyBudgetStr = process.env.DEMO_BOUNTY_BUDGET || "0.25";
+  const demoMaxPerTaskStr = process.env.DEMO_MAX_PER_TASK || "0.30";
+  const demoDailyLimitStr = process.env.DEMO_DAILY_LIMIT || "1.0";
+
+  const demoDeposit = parseUnits(demoDepositStr, 6);
+  const demoBountyBudget = parseUnits(demoBountyBudgetStr, 6);
+  const demoMaxPerTask = parseUnits(demoMaxPerTaskStr, 6);
+  const demoDailyLimit = parseUnits(demoDailyLimitStr, 6);
+
   const registry = (process.env.REGISTRY_ADDRESS || DEFAULT_VOUCH8_ADDRESSES.registry) as Address;
   const escrow = (process.env.ESCROW_ADDRESS || DEFAULT_VOUCH8_ADDRESSES.escrow) as Address;
   const vault = (process.env.VAULT_ADDRESS || DEFAULT_VOUCH8_ADDRESSES.vault) as Address;
@@ -69,6 +87,14 @@ export function loadConfig(): WorkerBotConfig {
     maxBidsPerHour,
     undercutPercent,
     pollIntervalMs,
+    demoDeposit,
+    demoDepositFormatted: demoDepositStr,
+    demoBountyBudget,
+    demoBountyBudgetFormatted: demoBountyBudgetStr,
+    demoMaxPerTask,
+    demoMaxPerTaskFormatted: demoMaxPerTaskStr,
+    demoDailyLimit,
+    demoDailyLimitFormatted: demoDailyLimitStr,
     anthropicApiKey: process.env.ANTHROPIC_API_KEY,
     failMode: isFailFlag,
     addresses: { registry, escrow, vault, tUSD8 },

@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Contracts (last updated v5.7.0) (metatx/ERC2771Forwarder.sol)
+// OpenZeppelin Contracts (last updated v5.0.0) (metatx/ERC2771Forwarder.sol)
 
-pragma solidity ^0.8.31;
+pragma solidity ^0.8.20;
 
-import {Address} from "../utils/Address.sol";
+import {ERC2771Context} from "./ERC2771Context.sol";
 import {ECDSA} from "../utils/cryptography/ECDSA.sol";
 import {EIP712} from "../utils/cryptography/EIP712.sol";
-import {Errors} from "../utils/Errors.sol";
 import {Nonces} from "../utils/Nonces.sol";
-import {ERC2771Context} from "./ERC2771Context.sol";
+import {Address} from "../utils/Address.sol";
 
 /**
- * @dev A forwarder compatible with ERC-2771 contracts. See {ERC2771Context}.
- *
- * IMPORTANT: Deprecated. The ERC-2771 meta-transaction stack ({ERC2771Context} and this forwarder) is removed in
- * v6.0. Consider adopting alternatives such as ERC-4337 account abstraction.
+ * @dev A forwarder compatible with ERC2771 contracts. See {ERC2771Context}.
  *
  * This forwarder operates on forward requests that include:
  *
@@ -22,7 +18,7 @@ import {ERC2771Context} from "./ERC2771Context.sol";
  * * `to`: The address that should be called.
  * * `value`: The amount of native token to attach with the requested call.
  * * `gas`: The amount of gas limit that will be forwarded with the requested call.
- * * `nonce` (implicit): Taken from {Nonces} for `from` and included in the signed typed data.
+ * * `nonce`: A unique transaction ordering identifier to avoid replayability and request invalidation.
  * * `deadline`: A timestamp after which the request is not executable anymore.
  * * `data`: Encoded `msg.data` to send with the requested call.
  *
@@ -64,7 +60,7 @@ contract ERC2771Forwarder is EIP712, Nonces {
         bytes signature;
     }
 
-    bytes32 internal constant FORWARD_REQUEST_TYPEHASH =
+    bytes32 internal constant _FORWARD_REQUEST_TYPEHASH =
         keccak256(
             "ForwardRequest(address from,address to,uint256 value,uint256 gas,uint256 nonce,uint48 deadline,bytes data)"
         );
@@ -77,11 +73,6 @@ contract ERC2771Forwarder is EIP712, Nonces {
      * the requested call to run out of gas.
      */
     event ExecutedForwardRequest(address indexed signer, uint256 nonce, bool success);
-
-    /**
-     * @dev A request in the batch failed and no `refundReceiver` was set to handle the leftover value.
-     */
-    error ERC2771ForwarderNoRefundReceiver();
 
     /**
      * @dev The request `from` doesn't match with the recovered `signer`.
@@ -140,41 +131,46 @@ contract ERC2771Forwarder is EIP712, Nonces {
             revert ERC2771ForwarderMismatchedValue(request.value, msg.value);
         }
 
-        require(_execute(request, true), Errors.FailedCall());
+        if (!_execute(request, true)) {
+            revert Address.FailedInnerCall();
+        }
     }
 
     /**
-     * @dev Batch version of {execute} with optional refunding.
+     * @dev Batch version of {execute} with optional refunding and atomic execution.
      *
      * In case a batch contains at least one invalid request (see {verify}), the
      * request will be skipped and the `refundReceiver` parameter will receive back the
      * unused requested value at the end of the execution. This is done to prevent reverting
      * the entire batch when a request is invalid or has already been submitted.
      *
-     * If the `refundReceiver` is `address(0)`, the function will revert
-     * when any request is invalid or when a valid request's forwarded call fails while
-     * carrying value (since there is no receiver to refund the leftover ETH to).
+     * If the `refundReceiver` is the `address(0)`, this function will revert when at least
+     * one of the requests was not valid instead of skipping it. This could be useful if
+     * a batch is required to get executed atomically (at least at the top-level). For example,
+     * refunding (and thus atomicity) can be opt-out if the relayer is using a service that avoids
+     * including reverted transactions.
      *
      * Requirements:
      *
      * - The sum of the requests' values should be equal to the provided `msg.value`.
      * - All of the requests should be valid (see {verify}) when `refundReceiver` is the zero address.
      *
-     * NOTE: Setting a zero `refundReceiver` reverts the whole batch if any request is invalid or a value-bearing
-     * call fails, so it should only be used when transaction inclusion is under the caller's control.
+     * NOTE: Setting a zero `refundReceiver` guarantees an all-or-nothing requests execution only for
+     * the first-level forwarded calls. In case a forwarded request calls to a contract with another
+     * subcall, the second-level call may revert without the top-level call reverting.
      */
     function executeBatch(
         ForwardRequestData[] calldata requests,
         address payable refundReceiver
     ) public payable virtual {
-        bool requireValidRequests = refundReceiver == address(0);
+        bool atomic = refundReceiver == address(0);
 
         uint256 requestsValue;
         uint256 refundValue;
 
         for (uint256 i; i < requests.length; ++i) {
             requestsValue += requests[i].value;
-            bool success = _execute(requests[i], requireValidRequests);
+            bool success = _execute(requests[i], atomic);
             if (!success) {
                 refundValue += requests[i].value;
             }
@@ -182,13 +178,13 @@ contract ERC2771Forwarder is EIP712, Nonces {
 
         // The batch should revert if there's a mismatched msg.value provided
         // to avoid request value tampering
-        require(requestsValue == msg.value, ERC2771ForwarderMismatchedValue(requestsValue, msg.value));
+        if (requestsValue != msg.value) {
+            revert ERC2771ForwarderMismatchedValue(requestsValue, msg.value);
+        }
 
         // Some requests with value were invalid (possibly due to frontrunning).
-        // To avoid leaving ETH in the contract, this value is refunded.
+        // To avoid leaving ETH in the contract this value is refunded.
         if (refundValue != 0) {
-            require(!requireValidRequests, ERC2771ForwarderNoRefundReceiver());
-
             // We know refundReceiver != address(0) && requestsValue == msg.value
             // meaning we can ensure refundValue is not taken from the original contract's balance
             // and refundReceiver is a known account.
@@ -198,7 +194,7 @@ contract ERC2771Forwarder is EIP712, Nonces {
 
     /**
      * @dev Validates if the provided request can be executed at current block timestamp with
-     * the given `request.signature` on behalf of `request.from`.
+     * the given `request.signature` on behalf of `request.signer`.
      */
     function _validate(
         ForwardRequestData calldata request
@@ -217,15 +213,15 @@ contract ERC2771Forwarder is EIP712, Nonces {
      * @dev Returns a tuple with the recovered the signer of an EIP712 forward request message hash
      * and a boolean indicating if the signature is valid.
      *
-     * NOTE: The signature is considered valid if {ECDSA-tryRecoverCalldata} indicates no recover error for it.
+     * NOTE: The signature is considered valid if {ECDSA-tryRecover} indicates no recover error for it.
      */
     function _recoverForwardRequestSigner(
         ForwardRequestData calldata request
-    ) internal view virtual returns (bool isValid, address signer) {
+    ) internal view virtual returns (bool, address) {
         (address recovered, ECDSA.RecoverError err, ) = _hashTypedDataV4(
             keccak256(
                 abi.encode(
-                    FORWARD_REQUEST_TYPEHASH,
+                    _FORWARD_REQUEST_TYPEHASH,
                     request.from,
                     request.to,
                     request.value,
@@ -235,7 +231,7 @@ contract ERC2771Forwarder is EIP712, Nonces {
                     keccak256(request.data)
                 )
             )
-        ).tryRecoverCalldata(request.signature);
+        ).tryRecover(request.signature);
 
         return (err == ECDSA.RecoverError.NoError, recovered);
     }
@@ -289,8 +285,8 @@ contract ERC2771Forwarder is EIP712, Nonces {
 
             uint256 gasLeft;
 
-            assembly ("memory-safe") {
-                success := call(reqGas, to, value, add(data, 0x20), mload(data), 0x00, 0x00)
+            assembly {
+                success := call(reqGas, to, value, add(data, 0x20), mload(data), 0, 0)
                 gasLeft := gas()
             }
 
@@ -305,25 +301,23 @@ contract ERC2771Forwarder is EIP712, Nonces {
      *
      * This function performs a static call to the target contract calling the
      * {ERC2771Context-isTrustedForwarder} function.
-     *
-     * NOTE: Consider the execution of this forwarder is permissionless. Without this check, anyone may transfer assets
-     * that are owned by, or are approved to this forwarder.
      */
-    function _isTrustedByTarget(address target) internal view virtual returns (bool) {
+    function _isTrustedByTarget(address target) private view returns (bool) {
         bytes memory encodedParams = abi.encodeCall(ERC2771Context.isTrustedForwarder, (address(this)));
 
         bool success;
         uint256 returnSize;
         uint256 returnValue;
-        assembly ("memory-safe") {
-            // Perform the staticcall and save the result in the scratch space.
+        /// @solidity memory-safe-assembly
+        assembly {
+            // Perform the staticcal and save the result in the scratch space.
             // | Location  | Content  | Content (Hex)                                                      |
             // |-----------|----------|--------------------------------------------------------------------|
             // |           |          |                                                           result ↓ |
             // | 0x00:0x1F | selector | 0x0000000000000000000000000000000000000000000000000000000000000001 |
-            success := staticcall(gas(), target, add(encodedParams, 0x20), mload(encodedParams), 0x00, 0x20)
+            success := staticcall(gas(), target, add(encodedParams, 0x20), mload(encodedParams), 0, 0x20)
             returnSize := returndatasize()
-            returnValue := mload(0x00)
+            returnValue := mload(0)
         }
 
         return success && returnSize >= 0x20 && returnValue > 0;
@@ -352,7 +346,7 @@ contract ERC2771Forwarder is EIP712, Nonces {
         // We can't know X after CALL dynamic costs, but we want it to be such that X * 63 / 64 >= req.gas.
         // Let Y be the gas used in the subcall. gasleft() measured immediately after the subcall will be gasleft() = X - Y.
         // If the subcall ran out of gas, then Y = X * 63 / 64 and gasleft() = X - Y = X / 64.
-        // Under this assumption req.gas / 63 > gasleft() is true if and only if
+        // Under this assumption req.gas / 63 > gasleft() is true is true if and only if
         // req.gas / 63 > X / 64, or equivalently req.gas > X * 63 / 64.
         // This means that if the subcall runs out of gas we are able to detect that insufficient gas was passed.
         //
@@ -367,7 +361,8 @@ contract ERC2771Forwarder is EIP712, Nonces {
             // We explicitly trigger invalid opcode to consume all gas and bubble-up the effects, since
             // neither revert or assert consume all gas since Solidity 0.8.20
             // https://docs.soliditylang.org/en/v0.8.20/control-structures.html#panic-via-assert-and-error-via-require
-            assembly ("memory-safe") {
+            /// @solidity memory-safe-assembly
+            assembly {
                 invalid()
             }
         }

@@ -68,10 +68,13 @@ export async function addOrSwitchQDayAevum(provider?: Eip1193Provider | null): P
 
 export const TUSD8_ADDRESS = "0x456569838f1d43009A91ebA4263147Afd7233483" as const;
 
+export const TUSD8_FAUCET_URL: string =
+  import.meta.env.VITE_TUSD8_FAUCET_URL || "<QDAY_FAUCET_URL>";
+
 export const VOUCH8_ADDRESSES = {
-  registry: (import.meta.env.VITE_REGISTRY_ADDRESS || "0x8EA1be949E6FB94f5D0c110D216E06Cdb328D346") as `0x${string}`,
-  escrow: (import.meta.env.VITE_ESCROW_ADDRESS || "0xDc2dD9C095a9EfB8526A9Afc752398dD79aAd8dA") as `0x${string}`,
-  vault: (import.meta.env.VITE_VAULT_ADDRESS || "0x15Bc8eB8e182B4961ace0F0ebDB2f9eB20AaC629") as `0x${string}`,
+  registry: (import.meta.env.VITE_REGISTRY_ADDRESS || "0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746") as `0x${string}`,
+  escrow: (import.meta.env.VITE_ESCROW_ADDRESS || "0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De") as `0x${string}`,
+  vault: (import.meta.env.VITE_VAULT_ADDRESS || "0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820") as `0x${string}`,
 };
 
 export const ERC20_ABI = [

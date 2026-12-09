@@ -1,19 +1,11 @@
-import { network } from 'hardhat';
-import { shouldSupportInterfaces } from './SupportsInterface.behavior';
+const { shouldSupportInterfaces } = require('./SupportsInterface.behavior');
 
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = await network.create();
+const ERC165 = artifacts.require('$ERC165');
 
-async function fixture() {
-  return { mock: await ethers.deployContract('$ERC165') };
-}
-
-describe('ERC165', function () {
+contract('ERC165', function () {
   beforeEach(async function () {
-    Object.assign(this, await loadFixture(fixture));
+    this.mock = await ERC165.new();
   });
 
-  shouldSupportInterfaces();
+  shouldSupportInterfaces(['ERC165']);
 });

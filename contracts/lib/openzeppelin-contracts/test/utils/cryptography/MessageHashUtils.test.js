@@ -1,174 +1,55 @@
-import { network } from 'hardhat';
-import { expect } from 'chai';
-import { domainType, domainSeparator, hashTypedData } from '../../helpers/eip712';
-import * as random from '../../helpers/random';
+require('@openzeppelin/test-helpers');
+const { toEthSignedMessageHash, toDataWithIntendedValidatorHash } = require('../../helpers/sign');
+const { domainSeparator, hashTypedData } = require('../../helpers/eip712');
 
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = await network.create();
+const { expect } = require('chai');
 
-async function fixture() {
-  return { mock: await ethers.deployContract('$MessageHashUtils') };
-}
+const MessageHashUtils = artifacts.require('$MessageHashUtils');
 
-describe('MessageHashUtils', function () {
+contract('MessageHashUtils', function () {
   beforeEach(async function () {
-    Object.assign(this, await loadFixture(fixture));
+    this.messageHashUtils = await MessageHashUtils.new();
+
+    this.message = '0x' + Buffer.from('abcd').toString('hex');
+    this.messageHash = web3.utils.sha3(this.message);
+    this.verifyingAddress = web3.utils.toChecksumAddress(web3.utils.randomHex(20));
   });
 
-  describe('toEthSignedMessageHash', function () {
+  context('toEthSignedMessageHash', function () {
     it('prefixes bytes32 data correctly', async function () {
-      const message = random.bytes(32);
-      const expectedHash = ethers.hashMessage(message);
-
-      await expect(this.mock.getFunction('$toEthSignedMessageHash(bytes32)')(message)).to.eventually.equal(
-        expectedHash,
+      expect(await this.messageHashUtils.methods['$toEthSignedMessageHash(bytes32)'](this.messageHash)).to.equal(
+        toEthSignedMessageHash(this.messageHash),
       );
     });
 
     it('prefixes dynamic length data correctly', async function () {
-      const message = random.bytes(128);
-      const expectedHash = ethers.hashMessage(message);
-
-      await expect(this.mock.getFunction('$toEthSignedMessageHash(bytes)')(message)).to.eventually.equal(expectedHash);
-    });
-
-    it('version match for bytes32', async function () {
-      const message = random.bytes(32);
-      const fixed = await this.mock.getFunction('$toEthSignedMessageHash(bytes32)')(message);
-      const dynamic = await this.mock.getFunction('$toEthSignedMessageHash(bytes)')(message);
-
-      expect(fixed).to.equal(dynamic);
+      expect(await this.messageHashUtils.methods['$toEthSignedMessageHash(bytes)'](this.message)).to.equal(
+        toEthSignedMessageHash(this.message),
+      );
     });
   });
 
-  describe('toDataWithIntendedValidatorHash', function () {
-    it('returns the digest of `bytes32 messageHash` correctly', async function () {
-      const verifier = ethers.Wallet.createRandom().address;
-      const message = random.bytes(32);
-      const expectedHash = ethers.solidityPackedKeccak256(
-        ['string', 'address', 'bytes32'],
-        ['\x19\x00', verifier, message],
-      );
-
-      await expect(
-        this.mock.getFunction('$toDataWithIntendedValidatorHash(address,bytes32)')(verifier, message),
-      ).to.eventually.equal(expectedHash);
-    });
-
-    it('returns the digest of `bytes memory message` correctly', async function () {
-      const verifier = ethers.Wallet.createRandom().address;
-      const message = random.bytes(128);
-      const expectedHash = ethers.solidityPackedKeccak256(
-        ['string', 'address', 'bytes'],
-        ['\x19\x00', verifier, message],
-      );
-
-      await expect(
-        this.mock.getFunction('$toDataWithIntendedValidatorHash(address,bytes)')(verifier, message),
-      ).to.eventually.equal(expectedHash);
-    });
-
-    it('version match for bytes32', async function () {
-      const verifier = ethers.Wallet.createRandom().address;
-      const message = random.bytes(32);
-      const fixed = await this.mock.getFunction('$toDataWithIntendedValidatorHash(address,bytes)')(verifier, message);
-      const dynamic = await this.mock.getFunction('$toDataWithIntendedValidatorHash(address,bytes32)')(
-        verifier,
-        message,
-      );
-
-      expect(fixed).to.equal(dynamic);
+  context('toDataWithIntendedValidatorHash', function () {
+    it('returns the digest correctly', async function () {
+      expect(
+        await this.messageHashUtils.$toDataWithIntendedValidatorHash(this.verifyingAddress, this.message),
+      ).to.equal(toDataWithIntendedValidatorHash(this.verifyingAddress, this.message));
     });
   });
 
-  describe('toTypedDataHash', function () {
+  context('toTypedDataHash', function () {
     it('returns the digest correctly', async function () {
       const domain = {
         name: 'Test',
-        version: '1',
-        chainId: 1n,
-        verifyingContract: ethers.Wallet.createRandom().address,
+        version: 1,
+        chainId: 1,
+        verifyingContract: this.verifyingAddress,
       };
-      const structhash = random.bytes(32);
-      const expectedHash = hashTypedData(domain, structhash);
-
-      await expect(this.mock.$toTypedDataHash(domainSeparator(domain), structhash)).to.eventually.equal(expectedHash);
-    });
-  });
-
-  describe('ERC-5267', function () {
-    const fullDomain = {
-      name: random.string(),
-      version: random.string(),
-      chainId: random.uint256(),
-      verifyingContract: random.address(),
-      salt: random.bytes32(),
-    };
-
-    for (let fields = 0; fields < 1 << Object.keys(fullDomain).length; ++fields) {
-      const domain = Object.fromEntries(Object.entries(fullDomain).filter((_, i) => fields & (1 << i)));
-      const domainTypeName = new ethers.TypedDataEncoder({ EIP712Domain: domainType(domain) }).encodeType(
-        'EIP712Domain',
+      const structhash = web3.utils.randomHex(32);
+      const expectedDomainSeparator = await domainSeparator(domain);
+      expect(await this.messageHashUtils.$toTypedDataHash(expectedDomainSeparator, structhash)).to.equal(
+        hashTypedData(domain, structhash),
       );
-
-      describe(domainTypeName, function () {
-        it('toDomainSeparator(bytes1,string,string,uint256,address,bytes32)', async function () {
-          await expect(
-            this.mock.$toDomainSeparator(
-              ethers.toBeHex(fields),
-              ethers.Typed.string(fullDomain.name),
-              ethers.Typed.string(fullDomain.version),
-              fullDomain.chainId,
-              fullDomain.verifyingContract,
-              fullDomain.salt,
-            ),
-          ).to.eventually.equal(domainSeparator(domain));
-        });
-
-        it('toDomainSeparator(bytes1,bytes32,bytes32,uint256,address,bytes32)', async function () {
-          await expect(
-            this.mock.$toDomainSeparator(
-              ethers.toBeHex(fields),
-              ethers.Typed.bytes32(ethers.id(fullDomain.name)),
-              ethers.Typed.bytes32(ethers.id(fullDomain.version)),
-              fullDomain.chainId,
-              fullDomain.verifyingContract,
-              fullDomain.salt,
-            ),
-          ).to.eventually.equal(domainSeparator(domain));
-        });
-
-        it('toDomainTypeHash', async function () {
-          await expect(this.mock.$toDomainTypeHash(ethers.toBeHex(fields))).to.eventually.equal(
-            ethers.id(domainTypeName),
-          );
-        });
-      });
-    }
-
-    describe('unsupported fields', function () {
-      for (const fields of [0x20, 0x40, 0x80, 0xff]) {
-        it(`rejects ${ethers.toBeHex(fields)}`, async function () {
-          await expect(this.mock.$toDomainTypeHash(ethers.toBeHex(fields)))
-            .to.be.revertedWithCustomError(this.mock, 'ERC5267UnsupportedFields')
-            .withArgs(ethers.toBeHex(fields));
-
-          await expect(
-            this.mock.$toDomainSeparator(
-              ethers.toBeHex(fields),
-              ethers.Typed.string(fullDomain.name),
-              ethers.Typed.string(fullDomain.version),
-              fullDomain.chainId,
-              fullDomain.verifyingContract,
-              fullDomain.salt,
-            ),
-          )
-            .to.be.revertedWithCustomError(this.mock, 'ERC5267UnsupportedFields')
-            .withArgs(ethers.toBeHex(fields));
-        });
-      }
     });
   });
 });

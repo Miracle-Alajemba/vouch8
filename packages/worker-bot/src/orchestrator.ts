@@ -52,56 +52,105 @@ export class OrchestratorAgent {
     return this.orchestratorAddress;
   }
 
-  async init(): Promise<void> {
+  async init(requiredBudget: bigint = this.config.demoBountyBudget): Promise<void> {
     this.logger.info(`Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...`);
     this.logger.info(`Orchestrator Address: ${this.orchestratorAddress}`);
 
     // Check existing session policy in Vouch8Vault
     let session = await withRetry(() => this.client.getSessionPolicy(this.orchestratorAddress));
     const now = Math.floor(Date.now() / 1000);
+    const zeroAddress = "0x0000000000000000000000000000000000000000";
 
-    const isSessionValid =
-      session.owner !== "0x0000000000000000000000000000000000000000" &&
+    const windowExpired = now >= session.windowStart + 86400;
+    const effectiveSpent = windowExpired ? 0n : session.spentInWindow;
+    const sessionHasBudget =
+      session.maxPerTask >= requiredBudget &&
+      session.dailyLimit >= effectiveSpent + requiredBudget;
+
+    const isSelfSession =
+      session.owner.toLowerCase() === this.orchestratorAddress.toLowerCase();
+    const isSessionReusable =
+      session.owner !== zeroAddress &&
       !session.revoked &&
-      session.expiresAt > now + 300;
+      session.expiresAt > now + 300 &&
+      sessionHasBudget &&
+      (isSelfSession ||
+        (await withRetry(() => this.client.getVaultBalance(session.owner))) >= requiredBudget);
 
-    if (!isSessionValid) {
-      this.logger.warn(`No active vault session found for orchestrator. Setting up session policy...`);
-
-      // Check vault balance
+    // Ensure vault balance covers requiredBudget before granting/reusing session
+    const shouldCheckSelfVault = !isSessionReusable || isSelfSession;
+    if (shouldCheckSelfVault) {
       const vaultBal = await withRetry(() => this.client.getVaultBalance(this.orchestratorAddress));
-      this.logger.info(`Current Vault Balance: ${Vouch8Client.formatTUSD8(vaultBal)} tUSD8`);
+      const walletTusd8 = await withRetry(() => this.client.getTusd8Balance(this.orchestratorAddress));
 
-      if (vaultBal < parseUnits("0.50", 6)) {
-        const walletTusd8 = await withRetry(() => this.client.getTusd8Balance(this.orchestratorAddress));
-        this.logger.info(`Wallet tUSD8 Balance: ${Vouch8Client.formatTUSD8(walletTusd8)} tUSD8`);
+      this.logger.info(`Current Vault Balance:  ${Vouch8Client.formatTUSD8(vaultBal)} tUSD8`);
+      this.logger.info(`Wallet tUSD8 Balance:   ${Vouch8Client.formatTUSD8(walletTusd8)} tUSD8`);
+      this.logger.info(`Required Bounty Budget: ${Vouch8Client.formatTUSD8(requiredBudget)} tUSD8`);
 
-        if (walletTusd8 >= parseUnits("1.00", 6)) {
-          const depositAmount = parseUnits("3.00", 6);
-          this.logger.info(`Approving and depositing ${Vouch8Client.formatTUSD8(depositAmount)} tUSD8 into Vouch8Vault...`);
-
-          const approveTx = await withRetry(() =>
-            this.client.approveTusd8(this.config.addresses.vault, depositAmount)
+      if (vaultBal >= requiredBudget) {
+        this.logger.info(
+          `Vault already holds sufficient tUSD8 (${Vouch8Client.formatTUSD8(vaultBal)} >= ${Vouch8Client.formatTUSD8(requiredBudget)} tUSD8). Skipping deposit.`
+        );
+      } else {
+        const missingForBudget = requiredBudget - vaultBal;
+        if (walletTusd8 < missingForBudget) {
+          const shortfall = missingForBudget - walletTusd8;
+          this.logger.error(
+            `Insufficient tUSD8 to fund bounty budget (${Vouch8Client.formatTUSD8(requiredBudget)} tUSD8). ` +
+              `Vault holds ${Vouch8Client.formatTUSD8(vaultBal)} tUSD8, wallet holds ${Vouch8Client.formatTUSD8(walletTusd8)} tUSD8 ` +
+              `— shortfall of ${Vouch8Client.formatTUSD8(shortfall)} tUSD8. Claim test tUSD8 from the QDay faucet and re-run.`
           );
-          await this.client.waitForTransactionReceipt(approveTx);
-
-          const depTx = await withRetry(() => this.client.depositToVault(depositAmount));
-          await this.client.waitForTransactionReceipt(depTx);
-          this.logger.success(`Vault deposit confirmed!`, depTx);
-        } else {
-          this.logger.warn(
-            `Orchestrator wallet has low tUSD8 (${Vouch8Client.formatTUSD8(walletTusd8)} tUSD8). Vault will use existing deposited funds.`
-          );
+          process.exit(1);
         }
-      }
 
-      // Grant session key to itself (24 hour session, 1.00 tUSD8 per-task cap, 10.00 tUSD8 daily limit)
-      this.logger.info(`Granting 24h session key in Vouch8Vault for ${this.orchestratorAddress}...`);
+        const desiredDeposit =
+          vaultBal === 0n && this.config.demoDeposit > missingForBudget
+            ? this.config.demoDeposit
+            : missingForBudget;
+        const depositAmount = desiredDeposit > walletTusd8 ? walletTusd8 : desiredDeposit;
+
+        this.logger.info(
+          `Approving and depositing ${Vouch8Client.formatTUSD8(depositAmount)} tUSD8 into Vouch8Vault...`
+        );
+
+        const approveTx = await withRetry(() =>
+          this.client.approveTusd8(this.config.addresses.vault, depositAmount)
+        );
+        await this.client.waitForTransactionReceipt(approveTx);
+
+        const depTx = await withRetry(() => this.client.depositToVault(depositAmount));
+        await this.client.waitForTransactionReceipt(depTx);
+        this.logger.success(`Vault deposit confirmed!`, depTx);
+      }
+    }
+
+    if (isSessionReusable) {
+      this.logger.info(`Reusing active vault session policy for ${this.orchestratorAddress}.`);
+    } else {
+      const effectiveMaxPerTask =
+        this.config.demoMaxPerTask >= requiredBudget ? this.config.demoMaxPerTask : requiredBudget;
+      const effectiveDailyLimit =
+        this.config.demoDailyLimit >= effectiveMaxPerTask
+          ? this.config.demoDailyLimit
+          : effectiveMaxPerTask;
+
+      const reason =
+        session.owner === zeroAddress
+          ? "No active vault session found"
+          : session.revoked
+          ? "Existing vault session is revoked"
+          : session.expiresAt <= now + 300
+          ? "Existing vault session is expired/expiring soon"
+          : !sessionHasBudget
+          ? "Existing vault session caps/remaining daily budget are below bounty budget"
+          : "Refreshing orchestrator session ownership";
+
+      this.logger.warn(`${reason}. Granting/refreshing 24h session policy...`);
       const grantTx = await withRetry(() =>
         this.client.grantSession(
           this.orchestratorAddress,
-          parseUnits("1.00", 6), // 1.00 tUSD8 per-task cap
-          parseUnits("10.00", 6), // 10.00 tUSD8 daily limit
+          effectiveMaxPerTask,
+          effectiveDailyLimit,
           86400n // 24 hours
         )
       );
@@ -116,6 +165,7 @@ export class OrchestratorAgent {
       `Vault Owner:    ${session.owner}`,
       `Per-Task Cap:   $${session.maxPerTaskFormatted} tUSD8`,
       `Daily Budget:   $${session.dailyLimitFormatted} tUSD8`,
+      `Spent Today:    $${session.spentInWindowFormatted} tUSD8`,
       `Expires:        in ${Math.max(0, Math.floor((session.expiresAt - now) / 60))} mins`,
     ]);
   }
@@ -125,7 +175,7 @@ export class OrchestratorAgent {
       options?.specText ||
       "https://rpc-test.qday.info - Attest RPC node latency, block production velocity, and gas price consistency.";
     const specHash = keccak256(toBytes(specText));
-    const maxBudget = options?.maxBudget || parseUnits("0.50", 6);
+    const maxBudget = options?.maxBudget || this.config.demoBountyBudget;
     // In fail simulation mode, use a short SLA (15s) so the demo doesn't wait unnecessarily
     const slaDuration = BigInt(options?.slaDuration || (this.config.failMode ? 15 : 45));
     const minReputation = options?.minReputation || 0n;

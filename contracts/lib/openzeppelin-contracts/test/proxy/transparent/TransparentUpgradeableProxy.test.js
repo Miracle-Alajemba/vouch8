@@ -1,36 +1,24 @@
-import { network } from 'hardhat';
-import { shouldBehaveLikeProxy } from '../Proxy.behaviour';
-import { shouldBehaveLikeTransparentUpgradeableProxy } from './TransparentUpgradeableProxy.behaviour';
+const shouldBehaveLikeProxy = require('../Proxy.behaviour');
+const shouldBehaveLikeTransparentUpgradeableProxy = require('./TransparentUpgradeableProxy.behaviour');
 
-const connection = await network.create();
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = connection;
+const TransparentUpgradeableProxy = artifacts.require('TransparentUpgradeableProxy');
+const ITransparentUpgradeableProxy = artifacts.require('ITransparentUpgradeableProxy');
 
-async function fixture() {
-  const [owner, other, ...accounts] = await ethers.getSigners();
+contract('TransparentUpgradeableProxy', function (accounts) {
+  const [owner, ...otherAccounts] = accounts;
 
-  const implementation = await ethers.deployContract('DummyImplementation');
-
-  const createProxy = function (logic, initData, opts = undefined) {
-    return ethers.deployContract('TransparentUpgradeableProxy', [logic, owner, initData], opts);
+  // `undefined`, `null` and other false-ish opts will not be forwarded.
+  const createProxy = async function (logic, initData, opts = undefined) {
+    const { address, transactionHash } = await TransparentUpgradeableProxy.new(
+      logic,
+      owner,
+      initData,
+      ...[opts].filter(Boolean),
+    );
+    const instance = await ITransparentUpgradeableProxy.at(address);
+    return { ...instance, transactionHash };
   };
 
-  return { nonContractAddress: owner, owner, other, accounts, implementation, createProxy };
-}
-
-describe('TransparentUpgradeableProxy', function () {
-  before(async function () {
-    Object.assign(this, connection);
-  });
-
-  beforeEach(async function () {
-    Object.assign(this, await loadFixture(fixture));
-  });
-
-  shouldBehaveLikeProxy();
-
-  // createProxy, owner, otherAccounts
-  shouldBehaveLikeTransparentUpgradeableProxy();
+  shouldBehaveLikeProxy(createProxy, otherAccounts);
+  shouldBehaveLikeTransparentUpgradeableProxy(createProxy, owner, otherAccounts);
 });

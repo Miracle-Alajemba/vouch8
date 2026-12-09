@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Contracts (last updated v5.7.0) (token/ERC721/extensions/ERC721Consecutive.sol)
+// OpenZeppelin Contracts (last updated v5.0.0) (token/ERC721/extensions/ERC721Consecutive.sol)
 
-pragma solidity ^0.8.31;
+pragma solidity ^0.8.20;
 
+import {ERC721} from "../ERC721.sol";
 import {IERC2309} from "../../../interfaces/IERC2309.sol";
 import {BitMaps} from "../../../utils/structs/BitMaps.sol";
 import {Checkpoints} from "../../../utils/structs/Checkpoints.sol";
-import {ERC721} from "../ERC721.sol";
 
 /**
- * @dev Implementation of the ERC-2309 "Consecutive Transfer Extension" as defined in
- * https://eips.ethereum.org/EIPS/eip-2309[ERC-2309].
+ * @dev Implementation of the ERC2309 "Consecutive Transfer Extension" as defined in
+ * https://eips.ethereum.org/EIPS/eip-2309[EIP-2309].
  *
  * This extension allows the minting of large batches of tokens, during contract construction only. For upgradeable
  * contracts this implies that batch minting is only available during proxy deployment, and not in subsequent upgrades.
@@ -20,7 +20,7 @@ import {ERC721} from "../ERC721.sol";
  * regained after construction. During construction, only batch minting is allowed.
  *
  * IMPORTANT: This extension does not call the {_update} function for tokens minted in batch. Any logic added to this
- * function through overrides will not be triggered when tokens are minted in batch. You may want to also override
+ * function through overrides will not be triggered when token are minted in batch. You may want to also override
  * {_increaseBalance} or {_mintConsecutive} to account for these mints.
  *
  * IMPORTANT: When overriding {_mintConsecutive}, be careful about call ordering. {ownerOf} may return invalid
@@ -37,7 +37,7 @@ abstract contract ERC721Consecutive is IERC2309, ERC721 {
     /**
      * @dev Batch mint is restricted to the constructor.
      * Any batch mint not emitting the {IERC721-Transfer} event outside of the constructor
-     * is non ERC-721 compliant.
+     * is non-ERC721 compliant.
      */
     error ERC721ForbiddenBatchMint();
 
@@ -87,14 +87,14 @@ abstract contract ERC721Consecutive is IERC2309, ERC721 {
 
     /**
      * @dev Mint a batch of tokens of length `batchSize` for `to`. Returns the token id of the first token minted in the
-     * batch; if `batchSize` is 0, returns the next token id to be minted consecutively.
+     * batch; if `batchSize` is 0, returns the number of consecutive ids minted so far.
      *
      * Requirements:
      *
      * - `batchSize` must not be greater than {_maxBatchSize}.
      * - The function is called in the constructor of the contract (directly or indirectly).
      *
-     * CAUTION: Does not emit a `Transfer` event. This is ERC-721 compliant as long as it is done inside of the
+     * CAUTION: Does not emit a `Transfer` event. This is ERC721 compliant as long as it is done inside of the
      * constructor, which is enforced by this function.
      *
      * CAUTION: Does not invoke `onERC721Received` on the receiver.
@@ -106,11 +106,17 @@ abstract contract ERC721Consecutive is IERC2309, ERC721 {
 
         // minting a batch of size 0 is a no-op
         if (batchSize > 0) {
-            require(address(this).code.length == 0, ERC721ForbiddenBatchMint());
-            require(to != address(0), ERC721InvalidReceiver(address(0)));
+            if (address(this).code.length > 0) {
+                revert ERC721ForbiddenBatchMint();
+            }
+            if (to == address(0)) {
+                revert ERC721InvalidReceiver(address(0));
+            }
 
             uint256 maxBatchSize = _maxBatchSize();
-            require(batchSize <= maxBatchSize, ERC721ExceededMaxBatchMint(batchSize, maxBatchSize));
+            if (batchSize > maxBatchSize) {
+                revert ERC721ExceededMaxBatchMint(batchSize, maxBatchSize);
+            }
 
             // push an ownership checkpoint & emit event
             uint96 last = next + batchSize - 1;
@@ -136,7 +142,9 @@ abstract contract ERC721Consecutive is IERC2309, ERC721 {
         address previousOwner = super._update(to, tokenId, auth);
 
         // only mint after construction
-        require(previousOwner != address(0) || address(this).code.length > 0, ERC721ForbiddenMint());
+        if (previousOwner == address(0) && address(this).code.length == 0) {
+            revert ERC721ForbiddenMint();
+        }
 
         // record burn
         if (
@@ -151,7 +159,7 @@ abstract contract ERC721Consecutive is IERC2309, ERC721 {
     }
 
     /**
-     * @dev Used to offset the first token id in `_nextConsecutiveId`
+     * @dev Used to offset the first token id in {_nextConsecutiveId}
      */
     function _firstConsecutiveId() internal view virtual returns (uint96) {
         return 0;

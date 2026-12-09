@@ -1,110 +1,100 @@
-import { expect } from 'chai';
-import { ImplementationLabel } from '../helpers/storage';
+const { expectRevert } = require('@openzeppelin/test-helpers');
+const { getSlot, ImplementationSlot } = require('../helpers/erc1967');
 
-export function shouldBehaveLikeProxy({ allowUninitialized = false, allowNonContractAddress = false } = {}) {
-  if (!allowNonContractAddress) {
-    it('cannot be initialized with a non-contract address', async function () {
-      const initializeData = '0x00'; // non empty data to avoid uninitialized error
-      const contractFactory = await this.ethers.getContractFactory('ERC1967Proxy');
+const { expect } = require('chai');
+const { expectRevertCustomError } = require('../helpers/customError');
 
-      await expect(this.createProxy(this.nonContractAddress, initializeData))
-        .to.be.revertedWithCustomError(contractFactory, 'ERC1967InvalidImplementation')
-        .withArgs(this.nonContractAddress);
-    });
-  }
+const DummyImplementation = artifacts.require('DummyImplementation');
+
+module.exports = function shouldBehaveLikeProxy(createProxy, accounts) {
+  it('cannot be initialized with a non-contract address', async function () {
+    const nonContractAddress = accounts[0];
+    const initializeData = Buffer.from('');
+    await expectRevert.unspecified(createProxy(nonContractAddress, initializeData));
+  });
+
+  before('deploy implementation', async function () {
+    this.implementation = web3.utils.toChecksumAddress((await DummyImplementation.new()).address);
+  });
 
   const assertProxyInitialization = function ({ value, balance }) {
     it('sets the implementation address', async function () {
-      expect(await this.helpers.storage.getAddressInSlot(this.proxy, ImplementationLabel)).to.equal(
-        this.implementation,
-      );
+      const implementationSlot = await getSlot(this.proxy, ImplementationSlot);
+      const implementationAddress = web3.utils.toChecksumAddress(implementationSlot.substr(-40));
+      expect(implementationAddress).to.be.equal(this.implementation);
     });
 
     it('initializes the proxy', async function () {
-      const dummy = this.implementation.attach(this.proxy);
-      expect(await dummy.value()).to.equal(value);
+      const dummy = new DummyImplementation(this.proxy);
+      expect(await dummy.value()).to.be.bignumber.equal(value.toString());
     });
 
     it('has expected balance', async function () {
-      expect(await this.ethers.provider.getBalance(this.proxy)).to.equal(balance);
+      expect(await web3.eth.getBalance(this.proxy)).to.be.bignumber.equal(balance.toString());
     });
   };
 
   describe('without initialization', function () {
-    if (allowUninitialized) {
-      const initializeData = '0x';
+    const initializeData = Buffer.from('');
 
-      describe('when not sending balance', function () {
-        beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, initializeData);
-        });
-
-        assertProxyInitialization({ value: 0n, balance: 0n });
+    describe('when not sending balance', function () {
+      beforeEach('creating proxy', async function () {
+        this.proxy = (await createProxy(this.implementation, initializeData)).address;
       });
 
-      describe('when sending some balance', function () {
-        const value = 10n ** 5n;
+      assertProxyInitialization({ value: 0, balance: 0 });
+    });
 
-        it('reverts', async function () {
-          await expect(this.createProxy(this.implementation, initializeData, { value })).to.revert(this.ethers);
-        });
-      });
-    } else {
-      it('reverts without initialization', async function () {
-        const initializeData = '0x'; // empty data causes uninitialized error
-        const contractFactory = await this.ethers.getContractFactory('ERC1967Proxy');
+    describe('when sending some balance', function () {
+      const value = 10e5;
 
-        await expect(this.createProxy(this.implementation, initializeData)).to.be.revertedWithCustomError(
-          contractFactory,
-          'ERC1967ProxyUninitialized',
+      it('reverts', async function () {
+        await expectRevertCustomError(
+          createProxy(this.implementation, initializeData, { value }),
+          'ERC1967NonPayable',
+          [],
         );
       });
-    }
+    });
   });
 
   describe('initialization without parameters', function () {
     describe('non payable', function () {
-      const expectedInitializedValue = 10n;
-
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('initializeNonPayable');
-      });
+      const expectedInitializedValue = 10;
+      const initializeData = new DummyImplementation('').contract.methods['initializeNonPayable()']().encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData);
+          this.proxy = (await createProxy(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 5n;
+        const value = 10e5;
 
         it('reverts', async function () {
-          await expect(this.createProxy(this.implementation, this.initializeData, { value })).to.revert(this.ethers);
+          await expectRevert.unspecified(createProxy(this.implementation, initializeData, { value }));
         });
       });
     });
 
     describe('payable', function () {
-      const expectedInitializedValue = 100n;
-
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('initializePayable');
-      });
+      const expectedInitializedValue = 100;
+      const initializeData = new DummyImplementation('').contract.methods['initializePayable()']().encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData);
+          this.proxy = (await createProxy(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
@@ -112,7 +102,7 @@ export function shouldBehaveLikeProxy({ allowUninitialized = false, allowNonCont
         const value = 10e5;
 
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData, { value });
+          this.proxy = (await createProxy(this.implementation, initializeData, { value })).address;
         });
 
         assertProxyInitialization({
@@ -125,22 +115,19 @@ export function shouldBehaveLikeProxy({ allowUninitialized = false, allowNonCont
 
   describe('initialization with parameters', function () {
     describe('non payable', function () {
-      const expectedInitializedValue = 10n;
-
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('initializeNonPayableWithValue', [
-          expectedInitializedValue,
-        ]);
-      });
+      const expectedInitializedValue = 10;
+      const initializeData = new DummyImplementation('').contract.methods
+        .initializeNonPayableWithValue(expectedInitializedValue)
+        .encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData);
+          this.proxy = (await createProxy(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
@@ -148,36 +135,33 @@ export function shouldBehaveLikeProxy({ allowUninitialized = false, allowNonCont
         const value = 10e5;
 
         it('reverts', async function () {
-          await expect(this.createProxy(this.implementation, this.initializeData, { value })).to.revert(this.ethers);
+          await expectRevert.unspecified(createProxy(this.implementation, initializeData, { value }));
         });
       });
     });
 
     describe('payable', function () {
-      const expectedInitializedValue = 42n;
-
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('initializePayableWithValue', [
-          expectedInitializedValue,
-        ]);
-      });
+      const expectedInitializedValue = 42;
+      const initializeData = new DummyImplementation('').contract.methods
+        .initializePayableWithValue(expectedInitializedValue)
+        .encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData);
+          this.proxy = (await createProxy(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 5n;
+        const value = 10e5;
 
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createProxy(this.implementation, this.initializeData, { value });
+          this.proxy = (await createProxy(this.implementation, initializeData, { value })).address;
         });
 
         assertProxyInitialization({
@@ -188,15 +172,11 @@ export function shouldBehaveLikeProxy({ allowUninitialized = false, allowNonCont
     });
 
     describe('reverting initialization', function () {
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('reverts');
-      });
+      const initializeData = new DummyImplementation('').contract.methods.reverts().encodeABI();
 
-      it('bubbles up the revert reason from the implementation', async function () {
-        await expect(this.createProxy(this.implementation, this.initializeData)).to.be.revertedWith(
-          'DummyImplementation reverted',
-        );
+      it('reverts', async function () {
+        await expectRevert(createProxy(this.implementation, initializeData), 'DummyImplementation reverted');
       });
     });
   });
-}
+};

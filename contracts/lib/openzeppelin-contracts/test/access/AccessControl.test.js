@@ -1,23 +1,12 @@
-import { network } from 'hardhat';
-import { DEFAULT_ADMIN_ROLE, shouldBehaveLikeAccessControl } from './AccessControl.behavior';
+const { DEFAULT_ADMIN_ROLE, shouldBehaveLikeAccessControl } = require('./AccessControl.behavior.js');
 
-const connection = await network.create();
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = connection;
+const AccessControl = artifacts.require('$AccessControl');
 
-async function fixture() {
-  const [defaultAdmin, ...accounts] = await ethers.getSigners();
-  const mock = await ethers.deployContract('$AccessControl');
-  await mock.$_grantRole(DEFAULT_ADMIN_ROLE, defaultAdmin);
-  return { mock, defaultAdmin, accounts };
-}
-
-describe('AccessControl', function () {
+contract('AccessControl', function (accounts) {
   beforeEach(async function () {
-    Object.assign(this, connection, await loadFixture(fixture));
+    this.accessControl = await AccessControl.new({ from: accounts[0] });
+    await this.accessControl.$_grantRole(DEFAULT_ADMIN_ROLE, accounts[0]);
   });
 
-  shouldBehaveLikeAccessControl();
+  shouldBehaveLikeAccessControl(...accounts);
 });

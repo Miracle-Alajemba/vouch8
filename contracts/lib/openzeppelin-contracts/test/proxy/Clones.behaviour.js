@@ -1,91 +1,70 @@
-import { expect } from 'chai';
+const { expectRevert } = require('@openzeppelin/test-helpers');
 
-export function shouldBehaveLikeClone() {
+const { expect } = require('chai');
+
+const DummyImplementation = artifacts.require('DummyImplementation');
+
+module.exports = function shouldBehaveLikeClone(createClone) {
+  before('deploy implementation', async function () {
+    this.implementation = web3.utils.toChecksumAddress((await DummyImplementation.new()).address);
+  });
+
   const assertProxyInitialization = function ({ value, balance }) {
     it('initializes the proxy', async function () {
-      const dummy = await this.ethers.getContractAt('DummyImplementation', this.proxy);
-      expect(await dummy.value()).to.equal(value);
+      const dummy = new DummyImplementation(this.proxy);
+      expect(await dummy.value()).to.be.bignumber.equal(value.toString());
     });
 
     it('has expected balance', async function () {
-      expect(await this.ethers.provider.getBalance(this.proxy)).to.equal(balance);
+      expect(await web3.eth.getBalance(this.proxy)).to.be.bignumber.equal(balance.toString());
     });
   };
 
-  describe('construct with value', function () {
-    const value = 10n;
-
-    it('factory has enough balance', async function () {
-      await this.deployer.sendTransaction({ to: this.factory, value });
-
-      const instance = await this.createClone({ deployValue: value });
-      await expect(instance.deploymentTransaction()).to.changeEtherBalances(
-        this.ethers,
-        [this.factory, instance],
-        [-value, value],
-      );
-
-      expect(await this.ethers.provider.getBalance(instance)).to.equal(value);
-    });
-
-    it('factory does not have enough balance', async function () {
-      await expect(this.createClone({ deployValue: value }))
-        .to.be.revertedWithCustomError(this.factory, 'InsufficientBalance')
-        .withArgs(0n, value);
-    });
-  });
-
   describe('initialization without parameters', function () {
     describe('non payable', function () {
-      const expectedInitializedValue = 10n;
-
-      beforeEach(async function () {
-        this.initializeData = await this.implementation.interface.encodeFunctionData('initializeNonPayable');
-      });
+      const expectedInitializedValue = 10;
+      const initializeData = new DummyImplementation('').contract.methods['initializeNonPayable()']().encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData });
+          this.proxy = (await createClone(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 6n;
+        const value = 10e5;
 
         it('reverts', async function () {
-          await expect(this.createClone({ initData: this.initializeData, initValue: value })).to.revert(this.ethers);
+          await expectRevert.unspecified(createClone(this.implementation, initializeData, { value }));
         });
       });
     });
 
     describe('payable', function () {
-      const expectedInitializedValue = 100n;
-
-      beforeEach(async function () {
-        this.initializeData = await this.implementation.interface.encodeFunctionData('initializePayable');
-      });
+      const expectedInitializedValue = 100;
+      const initializeData = new DummyImplementation('').contract.methods['initializePayable()']().encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData });
+          this.proxy = (await createClone(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 6n;
+        const value = 10e5;
 
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData, initValue: value });
+          this.proxy = (await createClone(this.implementation, initializeData, { value })).address;
         });
 
         assertProxyInitialization({
@@ -98,59 +77,53 @@ export function shouldBehaveLikeClone() {
 
   describe('initialization with parameters', function () {
     describe('non payable', function () {
-      const expectedInitializedValue = 10n;
-
-      beforeEach(async function () {
-        this.initializeData = await this.implementation.interface.encodeFunctionData('initializeNonPayableWithValue', [
-          expectedInitializedValue,
-        ]);
-      });
+      const expectedInitializedValue = 10;
+      const initializeData = new DummyImplementation('').contract.methods
+        .initializeNonPayableWithValue(expectedInitializedValue)
+        .encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData });
+          this.proxy = (await createClone(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 6n;
+        const value = 10e5;
 
         it('reverts', async function () {
-          await expect(this.createClone({ initData: this.initializeData, initValue: value })).to.revert(this.ethers);
+          await expectRevert.unspecified(createClone(this.implementation, initializeData, { value }));
         });
       });
     });
 
     describe('payable', function () {
-      const expectedInitializedValue = 42n;
-
-      beforeEach(function () {
-        this.initializeData = this.implementation.interface.encodeFunctionData('initializePayableWithValue', [
-          expectedInitializedValue,
-        ]);
-      });
+      const expectedInitializedValue = 42;
+      const initializeData = new DummyImplementation('').contract.methods
+        .initializePayableWithValue(expectedInitializedValue)
+        .encodeABI();
 
       describe('when not sending balance', function () {
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData });
+          this.proxy = (await createClone(this.implementation, initializeData)).address;
         });
 
         assertProxyInitialization({
           value: expectedInitializedValue,
-          balance: 0n,
+          balance: 0,
         });
       });
 
       describe('when sending some balance', function () {
-        const value = 10n ** 6n;
+        const value = 10e5;
 
         beforeEach('creating proxy', async function () {
-          this.proxy = await this.createClone({ initData: this.initializeData, initValue: value });
+          this.proxy = (await createClone(this.implementation, initializeData, { value })).address;
         });
 
         assertProxyInitialization({
@@ -160,4 +133,4 @@ export function shouldBehaveLikeClone() {
       });
     });
   });
-}
+};

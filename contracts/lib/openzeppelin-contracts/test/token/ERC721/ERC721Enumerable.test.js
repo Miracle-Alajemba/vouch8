@@ -1,32 +1,20 @@
-import { network } from 'hardhat';
-import {
+const {
   shouldBehaveLikeERC721,
   shouldBehaveLikeERC721Metadata,
   shouldBehaveLikeERC721Enumerable,
-} from './ERC721.behavior';
+} = require('./ERC721.behavior');
 
-const connection = await network.create();
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = connection;
+const ERC721Enumerable = artifacts.require('$ERC721Enumerable');
 
-const name = 'Non Fungible Token';
-const symbol = 'NFT';
+contract('ERC721Enumerable', function (accounts) {
+  const name = 'Non Fungible Token';
+  const symbol = 'NFT';
 
-async function fixture() {
-  return {
-    accounts: await ethers.getSigners(),
-    token: await ethers.deployContract('$ERC721Enumerable', [name, symbol]),
-  };
-}
-
-describe('ERC721', function () {
   beforeEach(async function () {
-    Object.assign(this, connection, await loadFixture(fixture));
+    this.token = await ERC721Enumerable.new(name, symbol);
   });
 
-  shouldBehaveLikeERC721();
-  shouldBehaveLikeERC721Metadata(name, symbol);
-  shouldBehaveLikeERC721Enumerable();
+  shouldBehaveLikeERC721(...accounts);
+  shouldBehaveLikeERC721Metadata(name, symbol, ...accounts);
+  shouldBehaveLikeERC721Enumerable(...accounts);
 });

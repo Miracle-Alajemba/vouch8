@@ -1,0 +1,96 @@
+> @vouch8/worker-bot@0.1.0 demo:fail /home/miracle-alajemba/vouch8/packages/worker-bot
+> tsx src/demo.ts --fail
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 A2A DEMO: SLA TIMEOUT & REFUND SIMULATION (--fail)
+────────────────────────────────────────────────────────────
+ Chain:       QDay Aevum Testnet (ID 44005)
+ Mode:        FAILURE / TIMEOUT TEST (--fail)
+ Registry:    0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:      0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:       0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ tUSD8:       0x456569838f1d43009A91ebA4263147Afd7233483
+ Budget:      0.25 tUSD8 (Worker Min: 0.10, Undercut: 10%)
+ Session:     Max/Task 0.30 tUSD8 · Daily 1.0 tUSD8
+ AI Engine:   Deterministic Attestation Engine
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:07:57] [DEMO] =================================================================
+[21:07:57] [DEMO] PHASE 1: INITIALIZING AUTONOMOUS AGENTS
+[21:07:57] [DEMO] =================================================================
+[21:07:57] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[21:07:57] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[21:07:58] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 115)
+[21:07:58] [REPUTATION] Score: 115 → 115 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          115 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                FAIL_SIMULATION (--fail)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:07:58] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[21:07:58] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[21:08:00] [ORCHESTRATOR] Current Vault Balance:  0.275 tUSD8
+[21:08:00] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.5 tUSD8
+[21:08:00] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[21:08:00] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.275 >= 0.25 tUSD8). Skipping deposit.
+[21:08:00] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ORCHESTRATOR SESSION ACTIVE
+────────────────────────────────────────────────────────────
+ Session Key:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Vault Owner:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Per-Task Cap:   $0.3 tUSD8
+ Daily Budget:   $1 tUSD8
+ Spent Today:    $0.225 tUSD8
+ Expires:        in 1438 mins
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:08:00] [DEMO] 
+[21:08:00] [DEMO] =================================================================
+[21:08:00] [DEMO] PHASE 2: ORCHESTRATOR POSTS MICRO-BOUNTY
+[21:08:00] [DEMO] =================================================================
+[21:08:00] [ORCHESTRATOR] Posting new bounty on Vouch8Escrow:
+[21:08:00] [ORCHESTRATOR] Spec Payload:   https://rpc-test.qday.info - Telemetry, latency, and block production attestation
+[21:08:00] [ORCHESTRATOR] Max Budget:     0.25 tUSD8
+[21:08:00] [ORCHESTRATOR] SLA Duration:   15 seconds
+[21:08:00] [ORCHESTRATOR] Min Reputation: 0
+[21:08:02] [ORCHESTRATOR] Task posting tx submitted, waiting for confirmation...
+[21:08:04] [TASK POSTED] Task #2 open for reverse auction!
+       ↳ Max Budget: 0.25 tUSD8
+       ↳ SLA Duration: 15s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x04684ebc7fa67cabeaf6c6c970742d67f96e7aeb24f32101845ce256d374f8c5
+[21:08:04] [DEMO] 
+[21:08:04] [DEMO] =================================================================
+[21:08:04] [DEMO] PHASE 3: WORKER EVALUATES & PLACES REVERSE-AUCTION BID
+[21:08:04] [DEMO] =================================================================
+[21:08:05] [WORKER] Task #2: Evaluated bounty. Max: $0.25 · Placing bid: $0.225...
+[21:08:08] [BID] Task #2 ← Submitted bid of 0.225 tUSD8 (https://explorer-test.qday.info/tx/0x65be2b370056b4e8df7ebbcc417765101e0915be0f60536ed9d0353140d46850)
+[21:08:09] [DEMO] 
+[21:08:09] [DEMO] =================================================================
+[21:08:09] [DEMO] PHASE 4: ORCHESTRATOR AWARDS TASK & LOCKS ESCROW
+[21:08:09] [DEMO] =================================================================
+[21:08:09] [ORCHESTRATOR] Waiting for incoming reverse-auction bids on Task #2...
+[21:08:09] [ORCHESTRATOR] Received bid from worker 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf: 0.225 tUSD8
+[21:08:09] [ORCHESTRATOR] Awarding Task #2 to worker 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf...
+[21:08:12] [AWARDED] Task #2 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 15s
+       ↳ Tx: https://explorer-test.qday.info/tx/0xa41eaac17a6d0706baa2f896a8580a976b24e7010546ffe72da7ee46eff599de
+[21:08:12] [DEMO] 
+[21:08:12] [DEMO] =================================================================
+[21:08:12] [DEMO] PHASE 5: TIMEOUT SIMULATION & 100% REFUND RECOVERY
+[21:08:12] [DEMO] =================================================================
+[21:08:14] [AWARDED] Task #2 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 13s
+[21:08:15] [WARN] [--fail FLAG ACTIVE] Deliberately delaying task execution to miss SLA deadline (1796760507)...
+[21:08:15] [WORKER] Waiting 15 seconds for deadline to expire...
+[21:08:30] [WARN] Deadline expired! Calling claimTimeoutRefund(#2) to trigger SLA penalty...
+[21:08:33] [TIMEOUT REFUND] Task #2 SLA missed! 100% refunded (0.225 tUSD8) to vault.
+       ↳ Tx: https://explorer-test.qday.info/tx/0x4eeda88a7e7025c2cd89939305230f88fa77e6ded71c359e459d03f0f34ad599
+[21:08:34] [REPUTATION] Score: 115 → 85 (-30) [SLA DEADLINE BREACH (-30)]
+[21:08:34] [ORCHESTRATOR] Monitoring on-chain SLA settlement for Task #2...
+[21:08:34] [WARN] Task #2 SLA missed! 100% of escrow funds refunded back to vault.
+[21:08:34] [DEMO] 
+[21:08:34] [DEMO] =================================================================
+[21:08:34] [DEMO] DEMO RUN COMPLETE: FULL A2A ESCROW LOOP VERIFIED
+[21:08:34] [DEMO] =================================================================

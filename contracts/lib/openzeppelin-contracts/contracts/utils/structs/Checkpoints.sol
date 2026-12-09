@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-// OpenZeppelin Contracts (last updated v5.7.0) (utils/structs/Checkpoints.sol)
-// This file was procedurally generated from scripts/generate/templates/Checkpoints.sol.eta.
+// OpenZeppelin Contracts (last updated v5.0.0) (utils/structs/Checkpoints.sol)
+// This file was procedurally generated from scripts/generate/templates/Checkpoints.js.
 
-pragma solidity ^0.8.31;
+pragma solidity ^0.8.20;
 
 import {Math} from "../math/Math.sol";
 
@@ -18,221 +18,6 @@ library Checkpoints {
      * @dev A value was attempted to be inserted on a past checkpoint.
      */
     error CheckpointUnorderedInsertion();
-
-    struct Trace256 {
-        Checkpoint256[] _checkpoints;
-    }
-
-    struct Checkpoint256 {
-        uint256 _key;
-        uint256 _value;
-    }
-
-    /**
-     * @dev Pushes a (`key`, `value`) pair into a Trace256 so that it is stored as the checkpoint.
-     *
-     * Returns previous value and new value.
-     *
-     * IMPORTANT: Never accept `key` as a user input, since an arbitrary `type(uint256).max` key set will disable the
-     * library.
-     */
-    function push(
-        Trace256 storage self,
-        uint256 key,
-        uint256 value
-    ) internal returns (uint256 oldValue, uint256 newValue) {
-        return _insert(self._checkpoints, key, value);
-    }
-
-    /**
-     * @dev Returns the value in the first (oldest) checkpoint with key greater or equal than the search key, or zero if
-     * there is none.
-     */
-    function lowerLookup(Trace256 storage self, uint256 key) internal view returns (uint256) {
-        uint256 len = self._checkpoints.length;
-        uint256 index = _lowerBinaryLookup(self._checkpoints, key, 0, len);
-        return index == len ? 0 : _unsafeAccess(self._checkpoints, index)._value;
-    }
-
-    /**
-     * @dev Returns the value in the last (most recent) checkpoint with key lower or equal than the search key, or zero
-     * if there is none.
-     */
-    function upperLookup(Trace256 storage self, uint256 key) internal view returns (uint256) {
-        uint256 len = self._checkpoints.length;
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, 0, len);
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
-    }
-
-    /**
-     * @dev Returns the value in the last (most recent) checkpoint with key lower or equal than the search key, or zero
-     * if there is none.
-     *
-     * NOTE: This is a variant of {upperLookup} that is optimized to find "recent" checkpoint (checkpoints with high
-     * keys).
-     */
-    function upperLookupRecent(Trace256 storage self, uint256 key) internal view returns (uint256) {
-        uint256 len = self._checkpoints.length;
-
-        uint256 low = 0;
-        uint256 high = len;
-
-        if (len > 5) {
-            uint256 mid = len - Math.sqrt(len);
-            if (key < _unsafeAccess(self._checkpoints, mid)._key) {
-                high = mid;
-            } else {
-                low = mid + 1;
-            }
-        }
-
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, low, high);
-
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
-    }
-
-    /**
-     * @dev Returns the value in the most recent checkpoint, or zero if there are no checkpoints.
-     */
-    function latest(Trace256 storage self) internal view returns (uint256) {
-        uint256 len = self._checkpoints.length;
-        return len == 0 ? 0 : _unsafeAccess(self._checkpoints, len - 1)._value;
-    }
-
-    /**
-     * @dev Returns whether there is a checkpoint in the structure (i.e. it is not empty), and if so the key and value
-     * in the most recent checkpoint.
-     */
-    function latestCheckpoint(Trace256 storage self) internal view returns (bool exists, uint256 _key, uint256 _value) {
-        uint256 len = self._checkpoints.length;
-        if (len == 0) {
-            return (false, 0, 0);
-        } else {
-            Checkpoint256 storage ckpt = _unsafeAccess(self._checkpoints, len - 1);
-            return (true, ckpt._key, ckpt._value);
-        }
-    }
-
-    /**
-     * @dev Returns the number of checkpoints.
-     */
-    function length(Trace256 storage self) internal view returns (uint256) {
-        return self._checkpoints.length;
-    }
-
-    /**
-     * @dev Returns checkpoint at given position.
-     *
-     * IMPORTANT: Deprecated. This function's name clashes with a keyword scheduled for inclusion in Solidity. Developers
-     * should use {pos} instead.
-     */
-    function at(Trace256 storage self, uint32 index) internal view returns (Checkpoint256 memory) {
-        return pos(self, index);
-    }
-
-    /**
-     * @dev Returns checkpoint at given position.
-     *
-     * Replacement of the deprecated {at} function.
-     */
-    function pos(Trace256 storage self, uint32 index) internal view returns (Checkpoint256 memory) {
-        return self._checkpoints[index];
-    }
-
-    /**
-     * @dev Pushes a (`key`, `value`) pair into an ordered list of checkpoints, either by inserting a new checkpoint,
-     * or by updating the last one.
-     */
-    function _insert(
-        Checkpoint256[] storage self,
-        uint256 key,
-        uint256 value
-    ) private returns (uint256 oldValue, uint256 newValue) {
-        uint256 len = self.length;
-
-        if (len > 0) {
-            Checkpoint256 storage last = _unsafeAccess(self, len - 1);
-            uint256 lastKey = last._key;
-            uint256 lastValue = last._value;
-
-            // Checkpoint keys must be non-decreasing.
-            if (lastKey > key) {
-                revert CheckpointUnorderedInsertion();
-            }
-
-            // Update or push new checkpoint
-            if (lastKey == key) {
-                last._value = value;
-            } else {
-                self.push(Checkpoint256({_key: key, _value: value}));
-            }
-            return (lastValue, value);
-        } else {
-            self.push(Checkpoint256({_key: key, _value: value}));
-            return (0, value);
-        }
-    }
-
-    /**
-     * @dev Return the index of the first (oldest) checkpoint with key strictly bigger than the search key, or `high`
-     * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
-     * `high`.
-     *
-     * WARNING: `high` should not be greater than the array's length.
-     */
-    function _upperBinaryLookup(
-        Checkpoint256[] storage self,
-        uint256 key,
-        uint256 low,
-        uint256 high
-    ) private view returns (uint256) {
-        while (low < high) {
-            uint256 mid = Math.average(low, high);
-            if (_unsafeAccess(self, mid)._key > key) {
-                high = mid;
-            } else {
-                low = mid + 1;
-            }
-        }
-        return high;
-    }
-
-    /**
-     * @dev Return the index of the first (oldest) checkpoint with key greater or equal than the search key, or `high`
-     * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
-     * `high`.
-     *
-     * WARNING: `high` should not be greater than the array's length.
-     */
-    function _lowerBinaryLookup(
-        Checkpoint256[] storage self,
-        uint256 key,
-        uint256 low,
-        uint256 high
-    ) private view returns (uint256) {
-        while (low < high) {
-            uint256 mid = Math.average(low, high);
-            if (_unsafeAccess(self, mid)._key < key) {
-                low = mid + 1;
-            } else {
-                high = mid;
-            }
-        }
-        return high;
-    }
-
-    /**
-     * @dev Access an element of the array without performing bounds check. The position is assumed to be within bounds.
-     */
-    function _unsafeAccess(
-        Checkpoint256[] storage self,
-        uint256 index
-    ) private pure returns (Checkpoint256 storage result) {
-        assembly {
-            mstore(0x00, self.slot)
-            result.slot := add(keccak256(0x00, 0x20), mul(index, 2))
-        }
-    }
 
     struct Trace224 {
         Checkpoint224[] _checkpoints;
@@ -251,11 +36,7 @@ library Checkpoints {
      * IMPORTANT: Never accept `key` as a user input, since an arbitrary `type(uint32).max` key set will disable the
      * library.
      */
-    function push(
-        Trace224 storage self,
-        uint32 key,
-        uint224 value
-    ) internal returns (uint224 oldValue, uint224 newValue) {
+    function push(Trace224 storage self, uint32 key, uint224 value) internal returns (uint224, uint224) {
         return _insert(self._checkpoints, key, value);
     }
 
@@ -265,8 +46,8 @@ library Checkpoints {
      */
     function lowerLookup(Trace224 storage self, uint32 key) internal view returns (uint224) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _lowerBinaryLookup(self._checkpoints, key, 0, len);
-        return index == len ? 0 : _unsafeAccess(self._checkpoints, index)._value;
+        uint256 pos = _lowerBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == len ? 0 : _unsafeAccess(self._checkpoints, pos)._value;
     }
 
     /**
@@ -275,15 +56,15 @@ library Checkpoints {
      */
     function upperLookup(Trace224 storage self, uint32 key) internal view returns (uint224) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, 0, len);
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the last (most recent) checkpoint with key lower or equal than the search key, or zero
      * if there is none.
      *
-     * NOTE: This is a variant of {upperLookup} that is optimized to find "recent" checkpoint (checkpoints with high
+     * NOTE: This is a variant of {upperLookup} that is optimised to find "recent" checkpoint (checkpoints with high
      * keys).
      */
     function upperLookupRecent(Trace224 storage self, uint32 key) internal view returns (uint224) {
@@ -301,17 +82,17 @@ library Checkpoints {
             }
         }
 
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, low, high);
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, low, high);
 
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the most recent checkpoint, or zero if there are no checkpoints.
      */
     function latest(Trace224 storage self) internal view returns (uint224) {
-        uint256 len = self._checkpoints.length;
-        return len == 0 ? 0 : _unsafeAccess(self._checkpoints, len - 1)._value;
+        uint256 pos = self._checkpoints.length;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
@@ -319,17 +100,17 @@ library Checkpoints {
      * in the most recent checkpoint.
      */
     function latestCheckpoint(Trace224 storage self) internal view returns (bool exists, uint32 _key, uint224 _value) {
-        uint256 len = self._checkpoints.length;
-        if (len == 0) {
+        uint256 pos = self._checkpoints.length;
+        if (pos == 0) {
             return (false, 0, 0);
         } else {
-            Checkpoint224 storage ckpt = _unsafeAccess(self._checkpoints, len - 1);
+            Checkpoint224 memory ckpt = _unsafeAccess(self._checkpoints, pos - 1);
             return (true, ckpt._key, ckpt._value);
         }
     }
 
     /**
-     * @dev Returns the number of checkpoints.
+     * @dev Returns the number of checkpoint.
      */
     function length(Trace224 storage self) internal view returns (uint256) {
         return self._checkpoints.length;
@@ -337,51 +118,34 @@ library Checkpoints {
 
     /**
      * @dev Returns checkpoint at given position.
-     *
-     * IMPORTANT: Deprecated. This function's name clashes with a keyword scheduled for inclusion in Solidity. Developers
-     * should use {pos} instead.
      */
-    function at(Trace224 storage self, uint32 index) internal view returns (Checkpoint224 memory) {
-        return pos(self, index);
-    }
-
-    /**
-     * @dev Returns checkpoint at given position.
-     *
-     * Replacement of the deprecated {at} function.
-     */
-    function pos(Trace224 storage self, uint32 index) internal view returns (Checkpoint224 memory) {
-        return self._checkpoints[index];
+    function at(Trace224 storage self, uint32 pos) internal view returns (Checkpoint224 memory) {
+        return self._checkpoints[pos];
     }
 
     /**
      * @dev Pushes a (`key`, `value`) pair into an ordered list of checkpoints, either by inserting a new checkpoint,
      * or by updating the last one.
      */
-    function _insert(
-        Checkpoint224[] storage self,
-        uint32 key,
-        uint224 value
-    ) private returns (uint224 oldValue, uint224 newValue) {
-        uint256 len = self.length;
+    function _insert(Checkpoint224[] storage self, uint32 key, uint224 value) private returns (uint224, uint224) {
+        uint256 pos = self.length;
 
-        if (len > 0) {
-            Checkpoint224 storage last = _unsafeAccess(self, len - 1);
-            uint32 lastKey = last._key;
-            uint224 lastValue = last._value;
+        if (pos > 0) {
+            // Copying to memory is important here.
+            Checkpoint224 memory last = _unsafeAccess(self, pos - 1);
 
             // Checkpoint keys must be non-decreasing.
-            if (lastKey > key) {
+            if (last._key > key) {
                 revert CheckpointUnorderedInsertion();
             }
 
             // Update or push new checkpoint
-            if (lastKey == key) {
-                last._value = value;
+            if (last._key == key) {
+                _unsafeAccess(self, pos - 1)._value = value;
             } else {
                 self.push(Checkpoint224({_key: key, _value: value}));
             }
-            return (lastValue, value);
+            return (last._value, value);
         } else {
             self.push(Checkpoint224({_key: key, _value: value}));
             return (0, value);
@@ -389,7 +153,7 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key strictly bigger than the search key, or `high`
+     * @dev Return the index of the last (most recent) checkpoint with key lower or equal than the search key, or `high`
      * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
      * `high`.
      *
@@ -413,9 +177,9 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key greater or equal than the search key, or `high`
-     * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
-     * `high`.
+     * @dev Return the index of the first (oldest) checkpoint with key is greater or equal than the search key, or
+     * `high` if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and
+     * exclusive `high`.
      *
      * WARNING: `high` should not be greater than the array's length.
      */
@@ -441,11 +205,11 @@ library Checkpoints {
      */
     function _unsafeAccess(
         Checkpoint224[] storage self,
-        uint256 index
+        uint256 pos
     ) private pure returns (Checkpoint224 storage result) {
         assembly {
-            mstore(0x00, self.slot)
-            result.slot := add(keccak256(0x00, 0x20), index)
+            mstore(0, self.slot)
+            result.slot := add(keccak256(0, 0x20), pos)
         }
     }
 
@@ -466,11 +230,7 @@ library Checkpoints {
      * IMPORTANT: Never accept `key` as a user input, since an arbitrary `type(uint48).max` key set will disable the
      * library.
      */
-    function push(
-        Trace208 storage self,
-        uint48 key,
-        uint208 value
-    ) internal returns (uint208 oldValue, uint208 newValue) {
+    function push(Trace208 storage self, uint48 key, uint208 value) internal returns (uint208, uint208) {
         return _insert(self._checkpoints, key, value);
     }
 
@@ -480,8 +240,8 @@ library Checkpoints {
      */
     function lowerLookup(Trace208 storage self, uint48 key) internal view returns (uint208) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _lowerBinaryLookup(self._checkpoints, key, 0, len);
-        return index == len ? 0 : _unsafeAccess(self._checkpoints, index)._value;
+        uint256 pos = _lowerBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == len ? 0 : _unsafeAccess(self._checkpoints, pos)._value;
     }
 
     /**
@@ -490,15 +250,15 @@ library Checkpoints {
      */
     function upperLookup(Trace208 storage self, uint48 key) internal view returns (uint208) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, 0, len);
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the last (most recent) checkpoint with key lower or equal than the search key, or zero
      * if there is none.
      *
-     * NOTE: This is a variant of {upperLookup} that is optimized to find "recent" checkpoint (checkpoints with high
+     * NOTE: This is a variant of {upperLookup} that is optimised to find "recent" checkpoint (checkpoints with high
      * keys).
      */
     function upperLookupRecent(Trace208 storage self, uint48 key) internal view returns (uint208) {
@@ -516,17 +276,17 @@ library Checkpoints {
             }
         }
 
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, low, high);
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, low, high);
 
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the most recent checkpoint, or zero if there are no checkpoints.
      */
     function latest(Trace208 storage self) internal view returns (uint208) {
-        uint256 len = self._checkpoints.length;
-        return len == 0 ? 0 : _unsafeAccess(self._checkpoints, len - 1)._value;
+        uint256 pos = self._checkpoints.length;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
@@ -534,17 +294,17 @@ library Checkpoints {
      * in the most recent checkpoint.
      */
     function latestCheckpoint(Trace208 storage self) internal view returns (bool exists, uint48 _key, uint208 _value) {
-        uint256 len = self._checkpoints.length;
-        if (len == 0) {
+        uint256 pos = self._checkpoints.length;
+        if (pos == 0) {
             return (false, 0, 0);
         } else {
-            Checkpoint208 storage ckpt = _unsafeAccess(self._checkpoints, len - 1);
+            Checkpoint208 memory ckpt = _unsafeAccess(self._checkpoints, pos - 1);
             return (true, ckpt._key, ckpt._value);
         }
     }
 
     /**
-     * @dev Returns the number of checkpoints.
+     * @dev Returns the number of checkpoint.
      */
     function length(Trace208 storage self) internal view returns (uint256) {
         return self._checkpoints.length;
@@ -552,51 +312,34 @@ library Checkpoints {
 
     /**
      * @dev Returns checkpoint at given position.
-     *
-     * IMPORTANT: Deprecated. This function's name clashes with a keyword scheduled for inclusion in Solidity. Developers
-     * should use {pos} instead.
      */
-    function at(Trace208 storage self, uint32 index) internal view returns (Checkpoint208 memory) {
-        return pos(self, index);
-    }
-
-    /**
-     * @dev Returns checkpoint at given position.
-     *
-     * Replacement of the deprecated {at} function.
-     */
-    function pos(Trace208 storage self, uint32 index) internal view returns (Checkpoint208 memory) {
-        return self._checkpoints[index];
+    function at(Trace208 storage self, uint32 pos) internal view returns (Checkpoint208 memory) {
+        return self._checkpoints[pos];
     }
 
     /**
      * @dev Pushes a (`key`, `value`) pair into an ordered list of checkpoints, either by inserting a new checkpoint,
      * or by updating the last one.
      */
-    function _insert(
-        Checkpoint208[] storage self,
-        uint48 key,
-        uint208 value
-    ) private returns (uint208 oldValue, uint208 newValue) {
-        uint256 len = self.length;
+    function _insert(Checkpoint208[] storage self, uint48 key, uint208 value) private returns (uint208, uint208) {
+        uint256 pos = self.length;
 
-        if (len > 0) {
-            Checkpoint208 storage last = _unsafeAccess(self, len - 1);
-            uint48 lastKey = last._key;
-            uint208 lastValue = last._value;
+        if (pos > 0) {
+            // Copying to memory is important here.
+            Checkpoint208 memory last = _unsafeAccess(self, pos - 1);
 
             // Checkpoint keys must be non-decreasing.
-            if (lastKey > key) {
+            if (last._key > key) {
                 revert CheckpointUnorderedInsertion();
             }
 
             // Update or push new checkpoint
-            if (lastKey == key) {
-                last._value = value;
+            if (last._key == key) {
+                _unsafeAccess(self, pos - 1)._value = value;
             } else {
                 self.push(Checkpoint208({_key: key, _value: value}));
             }
-            return (lastValue, value);
+            return (last._value, value);
         } else {
             self.push(Checkpoint208({_key: key, _value: value}));
             return (0, value);
@@ -604,7 +347,7 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key strictly bigger than the search key, or `high`
+     * @dev Return the index of the last (most recent) checkpoint with key lower or equal than the search key, or `high`
      * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
      * `high`.
      *
@@ -628,9 +371,9 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key greater or equal than the search key, or `high`
-     * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
-     * `high`.
+     * @dev Return the index of the first (oldest) checkpoint with key is greater or equal than the search key, or
+     * `high` if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and
+     * exclusive `high`.
      *
      * WARNING: `high` should not be greater than the array's length.
      */
@@ -656,11 +399,11 @@ library Checkpoints {
      */
     function _unsafeAccess(
         Checkpoint208[] storage self,
-        uint256 index
+        uint256 pos
     ) private pure returns (Checkpoint208 storage result) {
         assembly {
-            mstore(0x00, self.slot)
-            result.slot := add(keccak256(0x00, 0x20), index)
+            mstore(0, self.slot)
+            result.slot := add(keccak256(0, 0x20), pos)
         }
     }
 
@@ -681,11 +424,7 @@ library Checkpoints {
      * IMPORTANT: Never accept `key` as a user input, since an arbitrary `type(uint96).max` key set will disable the
      * library.
      */
-    function push(
-        Trace160 storage self,
-        uint96 key,
-        uint160 value
-    ) internal returns (uint160 oldValue, uint160 newValue) {
+    function push(Trace160 storage self, uint96 key, uint160 value) internal returns (uint160, uint160) {
         return _insert(self._checkpoints, key, value);
     }
 
@@ -695,8 +434,8 @@ library Checkpoints {
      */
     function lowerLookup(Trace160 storage self, uint96 key) internal view returns (uint160) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _lowerBinaryLookup(self._checkpoints, key, 0, len);
-        return index == len ? 0 : _unsafeAccess(self._checkpoints, index)._value;
+        uint256 pos = _lowerBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == len ? 0 : _unsafeAccess(self._checkpoints, pos)._value;
     }
 
     /**
@@ -705,15 +444,15 @@ library Checkpoints {
      */
     function upperLookup(Trace160 storage self, uint96 key) internal view returns (uint160) {
         uint256 len = self._checkpoints.length;
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, 0, len);
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, 0, len);
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the last (most recent) checkpoint with key lower or equal than the search key, or zero
      * if there is none.
      *
-     * NOTE: This is a variant of {upperLookup} that is optimized to find "recent" checkpoint (checkpoints with high
+     * NOTE: This is a variant of {upperLookup} that is optimised to find "recent" checkpoint (checkpoints with high
      * keys).
      */
     function upperLookupRecent(Trace160 storage self, uint96 key) internal view returns (uint160) {
@@ -731,17 +470,17 @@ library Checkpoints {
             }
         }
 
-        uint256 index = _upperBinaryLookup(self._checkpoints, key, low, high);
+        uint256 pos = _upperBinaryLookup(self._checkpoints, key, low, high);
 
-        return index == 0 ? 0 : _unsafeAccess(self._checkpoints, index - 1)._value;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
      * @dev Returns the value in the most recent checkpoint, or zero if there are no checkpoints.
      */
     function latest(Trace160 storage self) internal view returns (uint160) {
-        uint256 len = self._checkpoints.length;
-        return len == 0 ? 0 : _unsafeAccess(self._checkpoints, len - 1)._value;
+        uint256 pos = self._checkpoints.length;
+        return pos == 0 ? 0 : _unsafeAccess(self._checkpoints, pos - 1)._value;
     }
 
     /**
@@ -749,17 +488,17 @@ library Checkpoints {
      * in the most recent checkpoint.
      */
     function latestCheckpoint(Trace160 storage self) internal view returns (bool exists, uint96 _key, uint160 _value) {
-        uint256 len = self._checkpoints.length;
-        if (len == 0) {
+        uint256 pos = self._checkpoints.length;
+        if (pos == 0) {
             return (false, 0, 0);
         } else {
-            Checkpoint160 storage ckpt = _unsafeAccess(self._checkpoints, len - 1);
+            Checkpoint160 memory ckpt = _unsafeAccess(self._checkpoints, pos - 1);
             return (true, ckpt._key, ckpt._value);
         }
     }
 
     /**
-     * @dev Returns the number of checkpoints.
+     * @dev Returns the number of checkpoint.
      */
     function length(Trace160 storage self) internal view returns (uint256) {
         return self._checkpoints.length;
@@ -767,51 +506,34 @@ library Checkpoints {
 
     /**
      * @dev Returns checkpoint at given position.
-     *
-     * IMPORTANT: Deprecated. This function's name clashes with a keyword scheduled for inclusion in Solidity. Developers
-     * should use {pos} instead.
      */
-    function at(Trace160 storage self, uint32 index) internal view returns (Checkpoint160 memory) {
-        return pos(self, index);
-    }
-
-    /**
-     * @dev Returns checkpoint at given position.
-     *
-     * Replacement of the deprecated {at} function.
-     */
-    function pos(Trace160 storage self, uint32 index) internal view returns (Checkpoint160 memory) {
-        return self._checkpoints[index];
+    function at(Trace160 storage self, uint32 pos) internal view returns (Checkpoint160 memory) {
+        return self._checkpoints[pos];
     }
 
     /**
      * @dev Pushes a (`key`, `value`) pair into an ordered list of checkpoints, either by inserting a new checkpoint,
      * or by updating the last one.
      */
-    function _insert(
-        Checkpoint160[] storage self,
-        uint96 key,
-        uint160 value
-    ) private returns (uint160 oldValue, uint160 newValue) {
-        uint256 len = self.length;
+    function _insert(Checkpoint160[] storage self, uint96 key, uint160 value) private returns (uint160, uint160) {
+        uint256 pos = self.length;
 
-        if (len > 0) {
-            Checkpoint160 storage last = _unsafeAccess(self, len - 1);
-            uint96 lastKey = last._key;
-            uint160 lastValue = last._value;
+        if (pos > 0) {
+            // Copying to memory is important here.
+            Checkpoint160 memory last = _unsafeAccess(self, pos - 1);
 
             // Checkpoint keys must be non-decreasing.
-            if (lastKey > key) {
+            if (last._key > key) {
                 revert CheckpointUnorderedInsertion();
             }
 
             // Update or push new checkpoint
-            if (lastKey == key) {
-                last._value = value;
+            if (last._key == key) {
+                _unsafeAccess(self, pos - 1)._value = value;
             } else {
                 self.push(Checkpoint160({_key: key, _value: value}));
             }
-            return (lastValue, value);
+            return (last._value, value);
         } else {
             self.push(Checkpoint160({_key: key, _value: value}));
             return (0, value);
@@ -819,7 +541,7 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key strictly bigger than the search key, or `high`
+     * @dev Return the index of the last (most recent) checkpoint with key lower or equal than the search key, or `high`
      * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
      * `high`.
      *
@@ -843,9 +565,9 @@ library Checkpoints {
     }
 
     /**
-     * @dev Return the index of the first (oldest) checkpoint with key greater or equal than the search key, or `high`
-     * if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and exclusive
-     * `high`.
+     * @dev Return the index of the first (oldest) checkpoint with key is greater or equal than the search key, or
+     * `high` if there is none. `low` and `high` define a section where to do the search, with inclusive `low` and
+     * exclusive `high`.
      *
      * WARNING: `high` should not be greater than the array's length.
      */
@@ -871,11 +593,11 @@ library Checkpoints {
      */
     function _unsafeAccess(
         Checkpoint160[] storage self,
-        uint256 index
+        uint256 pos
     ) private pure returns (Checkpoint160 storage result) {
         assembly {
-            mstore(0x00, self.slot)
-            result.slot := add(keccak256(0x00, 0x20), index)
+            mstore(0, self.slot)
+            result.slot := add(keccak256(0, 0x20), pos)
         }
     }
 }

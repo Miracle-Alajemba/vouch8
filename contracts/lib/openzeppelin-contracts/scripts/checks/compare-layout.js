@@ -1,26 +1,16 @@
-#!/usr/bin/env node
+const fs = require('fs');
+const { getStorageUpgradeReport } = require('@openzeppelin/upgrades-core/dist/storage');
 
-import fs from 'fs';
-import { getStorageUpgradeReport } from '@openzeppelin/upgrades-core/dist/storage/index.js';
+const { ref, head } = require('yargs').argv;
 
-import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
-
-const { argv } = yargs(hideBin(process.argv))
-  .env('')
-  .options({
-    ref: { type: 'string', required: true },
-    head: { type: 'string', required: true },
-  });
-
-const oldLayout = JSON.parse(fs.readFileSync(argv.ref));
-const newLayout = JSON.parse(fs.readFileSync(argv.head));
+const oldLayout = JSON.parse(fs.readFileSync(ref));
+const newLayout = JSON.parse(fs.readFileSync(head));
 
 for (const name in oldLayout) {
   if (name in newLayout) {
     const report = getStorageUpgradeReport(oldLayout[name], newLayout[name], {});
     if (!report.ok) {
-      console.log(`Storage layout incompatibility found in ${name}:`);
+      console.log(`Storage layout incompatilibity found in ${name}:`);
       console.log(report.explain());
       process.exitCode = 1;
     }

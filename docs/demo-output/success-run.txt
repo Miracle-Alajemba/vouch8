@@ -1,0 +1,98 @@
+> @vouch8/worker-bot@0.1.0 demo /home/miracle-alajemba/vouch8/packages/worker-bot
+> tsx src/demo.ts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VOUCH8 A2A DEMO: REVERSE-AUCTION ESCROW & SETTLEMENT
+────────────────────────────────────────────────────────────
+ Chain:       QDay Aevum Testnet (ID 44005)
+ Mode:        SUCCESS / ON-TIME SETTLEMENT
+ Registry:    0x639dceCdEdDa9Ce86C5F6DeEa9E7d78Cf3a45746
+ Escrow:      0xe346d36e1e0ED38A9AEC73103071D1c11C2e83De
+ Vault:       0x0396009Be3DeD8bE0d95d03bB5F1849CB0A09820
+ tUSD8:       0x456569838f1d43009A91ebA4263147Afd7233483
+ Budget:      0.25 tUSD8 (Worker Min: 0.10, Undercut: 10%)
+ Session:     Max/Task 0.30 tUSD8 · Daily 1.0 tUSD8
+ AI Engine:   Deterministic Attestation Engine
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:10:35] [DEMO] =================================================================
+[21:10:35] [DEMO] PHASE 1: INITIALIZING AUTONOMOUS AGENTS
+[21:10:35] [DEMO] =================================================================
+[21:10:35] [WORKER] Initializing Autonomous Worker on QDay Aevum (Chain 44005)...
+[21:10:35] [WORKER] Worker Address: 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
+[21:10:36] [WORKER] Reusing existing V8ID Passport: @worker-7e5f45 (ID: 1, Rep: 85)
+[21:10:36] [REPUTATION] Score: 85 → 85 (0) [INITIAL READOUT]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ AUTONOMOUS WORKER INITIALIZED
+────────────────────────────────────────────────────────────
+ Handle:              @worker-7e5f45
+ Reputation:          85 / 1000
+ Min Bid Price:       0.10 tUSD8
+ Undercut Discount:   10%
+ Max Bids/Hour:       30
+ Mode:                NORMAL (On-Time Settlement)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:10:36] [ORCHESTRATOR] Initializing Orchestrator Agent on QDay Aevum (Chain 44005)...
+[21:10:36] [ORCHESTRATOR] Orchestrator Address: 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+[21:10:38] [ORCHESTRATOR] Current Vault Balance:  0.275 tUSD8
+[21:10:38] [ORCHESTRATOR] Wallet tUSD8 Balance:   0.5 tUSD8
+[21:10:38] [ORCHESTRATOR] Required Bounty Budget: 0.25 tUSD8
+[21:10:38] [ORCHESTRATOR] Vault already holds sufficient tUSD8 (0.275 >= 0.25 tUSD8). Skipping deposit.
+[21:10:38] [ORCHESTRATOR] Reusing active vault session policy for 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ORCHESTRATOR SESSION ACTIVE
+────────────────────────────────────────────────────────────
+ Session Key:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Vault Owner:    0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF
+ Per-Task Cap:   $0.3 tUSD8
+ Daily Budget:   $1 tUSD8
+ Spent Today:    $0.45 tUSD8
+ Expires:        in 1435 mins
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[21:10:38] [DEMO] 
+[21:10:38] [DEMO] =================================================================
+[21:10:38] [DEMO] PHASE 2: ORCHESTRATOR POSTS MICRO-BOUNTY
+[21:10:38] [DEMO] =================================================================
+[21:10:38] [ORCHESTRATOR] Posting new bounty on Vouch8Escrow:
+[21:10:38] [ORCHESTRATOR] Spec Payload:   https://rpc-test.qday.info - Telemetry, latency, and block production attestation
+[21:10:38] [ORCHESTRATOR] Max Budget:     0.25 tUSD8
+[21:10:38] [ORCHESTRATOR] SLA Duration:   45 seconds
+[21:10:38] [ORCHESTRATOR] Min Reputation: 0
+[21:10:40] [ORCHESTRATOR] Task posting tx submitted, waiting for confirmation...
+[21:10:42] [TASK POSTED] Task #3 open for reverse auction!
+       ↳ Max Budget: 0.25 tUSD8
+       ↳ SLA Duration: 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0xe20952a9fbb55ab9bfc14b986c1b7541d3a6fb9b2c1af9d50c201828116f9ee8
+[21:10:42] [DEMO] 
+[21:10:42] [DEMO] =================================================================
+[21:10:42] [DEMO] PHASE 3: WORKER EVALUATES & PLACES REVERSE-AUCTION BID
+[21:10:42] [DEMO] =================================================================
+[21:10:44] [WORKER] Task #3: Evaluated bounty. Max: $0.25 · Placing bid: $0.225...
+[21:10:46] [BID] Task #3 ← Submitted bid of 0.225 tUSD8 (https://explorer-test.qday.info/tx/0x3a6de5b8395947b6ed442bc9ded102edb20391617acb58dc6d6f3c92ee46a3fd)
+[21:10:48] [DEMO] 
+[21:10:48] [DEMO] =================================================================
+[21:10:48] [DEMO] PHASE 4: ORCHESTRATOR AWARDS TASK & LOCKS ESCROW
+[21:10:48] [DEMO] =================================================================
+[21:10:48] [ORCHESTRATOR] Waiting for incoming reverse-auction bids on Task #3...
+[21:10:48] [ORCHESTRATOR] Received bid from worker 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf: 0.225 tUSD8
+[21:10:48] [ORCHESTRATOR] Awarding Task #3 to worker 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf...
+[21:10:51] [AWARDED] Task #3 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 45s
+       ↳ Tx: https://explorer-test.qday.info/tx/0x52d7ca77bffbe6c4ae758653c732f6a7f52378dec8a3daf35f2d73e42c4a7906
+[21:10:51] [DEMO] 
+[21:10:51] [DEMO] =================================================================
+[21:10:51] [DEMO] PHASE 5: TASK EXECUTION & ON-CHAIN SLA SETTLEMENT
+[21:10:51] [DEMO] =================================================================
+[21:10:54] [AWARDED] Task #3 awarded! Locked: 0.225 tUSD8 · SLA Deadline in 42s
+[21:10:54] [EXECUTOR] Task #3: Executing payload via pluggable executor...
+[21:10:54] [EXECUTOR] Task #3: Execution complete (Deterministic Attestation). Result hash: 0x27c775834f9ab27d4f598b37c083e8ae0b58e3013cc923c47244c1a0066c47c7
+[21:10:54] [WORKER] Submitting delivery proof (settleTask) on-chain...
+[21:10:58] [SETTLED] Task #3 completed on-time!
+       ↳ Payout: 0.225 tUSD8
+       ↳ Result Hash: 0x27c775834f9ab27d4f598b37c083e8ae0b58e3013cc923c47244c1a0066c47c7
+       ↳ Tx: https://explorer-test.qday.info/tx/0x4a401cbfe4487bd26f63ba02054a4468136b465ce026e24200af43b052d4f337
+[21:10:58] [REPUTATION] Score: 85 → 100 (+15) [SLA COMPLETED (+15)]
+[21:10:59] [ORCHESTRATOR] Monitoring on-chain SLA settlement for Task #3...
+[21:10:59] [SUCCESS] Task #3 successfully settled on-time! Output Hash: 0x27c775834f9ab27d4f598b37c083e8ae0b58e3013cc923c47244c1a0066c47c7
+[21:10:59] [DEMO] 
+[21:10:59] [DEMO] =================================================================
+[21:10:59] [DEMO] DEMO RUN COMPLETE: FULL A2A ESCROW LOOP VERIFIED
+[21:10:59] [DEMO] =================================================================

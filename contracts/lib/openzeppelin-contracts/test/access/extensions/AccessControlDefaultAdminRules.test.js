@@ -1,35 +1,26 @@
-import { network } from 'hardhat';
-import { expect } from 'chai';
-import {
+const { time, constants, expectRevert } = require('@openzeppelin/test-helpers');
+const {
   shouldBehaveLikeAccessControl,
   shouldBehaveLikeAccessControlDefaultAdminRules,
-} from '../AccessControl.behavior';
+} = require('../AccessControl.behavior.js');
 
-const connection = await network.create();
-const {
-  ethers,
-  helpers: { time },
-  networkHelpers: { loadFixture },
-} = connection;
+const AccessControlDefaultAdminRules = artifacts.require('$AccessControlDefaultAdminRules');
 
-async function fixture() {
-  const delay = time.duration.hours(10);
-  const [defaultAdmin, ...accounts] = await ethers.getSigners();
-  const mock = await ethers.deployContract('$AccessControlDefaultAdminRules', [delay, defaultAdmin]);
-  return { mock, defaultAdmin, delay, accounts };
-}
+contract('AccessControlDefaultAdminRules', function (accounts) {
+  const delay = web3.utils.toBN(time.duration.hours(10));
 
-describe('AccessControlDefaultAdminRules', function () {
   beforeEach(async function () {
-    Object.assign(this, connection, await loadFixture(fixture));
+    this.accessControl = await AccessControlDefaultAdminRules.new(delay, accounts[0], { from: accounts[0] });
   });
 
   it('initial admin not zero', async function () {
-    await expect(ethers.deployContract('$AccessControlDefaultAdminRules', [this.delay, ethers.ZeroAddress]))
-      .to.be.revertedWithCustomError(this.mock, 'AccessControlInvalidDefaultAdmin')
-      .withArgs(ethers.ZeroAddress);
+    await expectRevert(
+      AccessControlDefaultAdminRules.new(delay, constants.ZERO_ADDRESS),
+      'AccessControlInvalidDefaultAdmin',
+      [constants.ZERO_ADDRESS],
+    );
   });
 
-  shouldBehaveLikeAccessControl();
-  shouldBehaveLikeAccessControlDefaultAdminRules();
+  shouldBehaveLikeAccessControl(...accounts);
+  shouldBehaveLikeAccessControlDefaultAdminRules(delay, ...accounts);
 });

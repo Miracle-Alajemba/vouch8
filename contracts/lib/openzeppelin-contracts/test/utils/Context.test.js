@@ -1,22 +1,17 @@
-import { network } from 'hardhat';
-import { shouldBehaveLikeRegularContext } from './Context.behavior';
+require('@openzeppelin/test-helpers');
 
-const {
-  ethers,
-  networkHelpers: { loadFixture },
-} = await network.create();
+const ContextMock = artifacts.require('ContextMock');
+const ContextMockCaller = artifacts.require('ContextMockCaller');
 
-async function fixture() {
-  const [sender] = await ethers.getSigners();
-  const context = await ethers.deployContract('ContextMock', []);
-  const contextHelper = await ethers.deployContract('ContextMockCaller', []);
-  return { sender, context, contextHelper };
-}
+const { shouldBehaveLikeRegularContext } = require('./Context.behavior');
 
-describe('Context', function () {
+contract('Context', function (accounts) {
+  const [sender] = accounts;
+
   beforeEach(async function () {
-    Object.assign(this, await loadFixture(fixture));
+    this.context = await ContextMock.new();
+    this.caller = await ContextMockCaller.new();
   });
 
-  shouldBehaveLikeRegularContext();
+  shouldBehaveLikeRegularContext(sender);
 });

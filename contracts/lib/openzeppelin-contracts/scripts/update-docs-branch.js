@@ -1,7 +1,4 @@
-import proc from 'child_process';
-import fs from 'fs';
-import path from 'path';
-
+const proc = require('child_process');
 const read = cmd => proc.execSync(cmd, { encoding: 'utf8' }).trim();
 const run = cmd => {
   proc.execSync(cmd, { stdio: 'inherit' });
@@ -9,7 +6,7 @@ const run = cmd => {
 const tryRead = cmd => {
   try {
     return read(cmd);
-  } catch {
+  } catch (e) {
     return undefined;
   }
 };
@@ -24,7 +21,7 @@ if (!match) {
   process.exit(1);
 }
 
-const pkgVersion = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8')).version;
+const pkgVersion = require('../package.json').version;
 
 if (pkgVersion.includes('-') && !pkgVersion.includes('.0.0-')) {
   console.error('Refusing to update docs: non-major prerelease detected');
